@@ -8,213 +8,85 @@
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{
-  --ink:#0f0f0f;--paper:#f7f6f2;--cream:#eeecea;--line:#e0ddd8;
-  --muted:#8a8680;--green:#1a7a4a;--font:'Outfit',sans-serif;--mono:'IBM Plex Mono',monospace;
-}
-html,body{height:100%}
-body{background:var(--paper);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased;display:flex;flex-direction:column}
-
-/* NAV */
-.nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.5rem;border-bottom:1px solid var(--line);flex-shrink:0}
-.logo{font-size:1.3rem;font-weight:700;text-decoration:none;color:var(--ink)}
+:root{--ink:#0f0f0f;--paper:#f7f6f2;--line:#e0ddd8;--muted:#8a8680;--green:#1a7a4a;--font:'Outfit',sans-serif;--mono:'IBM Plex Mono',monospace}
+body{background:var(--paper);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased;min-height:100vh;display:flex;flex-direction:column}
+.nav{display:flex;align-items:center;justify-content:space-between;padding:1.25rem 2rem;border-bottom:1px solid var(--line)}
+.logo{font-size:1.4rem;font-weight:700;text-decoration:none;color:var(--ink)}
 .logo em{font-style:normal;font-weight:300;color:var(--muted)}
 .back{font-family:var(--mono);font-size:.72rem;color:var(--muted);text-decoration:none}
-
-/* CHAT CONTAINER */
-.chat-wrap{flex:1;display:flex;flex-direction:column;max-width:680px;width:100%;margin:0 auto;padding:0 1rem}
-.messages{flex:1;overflow-y:auto;padding:1.5rem 0;display:flex;flex-direction:column;gap:1rem}
-
-/* MESSAGES */
-.msg{display:flex;gap:.75rem;align-items:flex-start;animation:fadeIn .2s ease}
-.msg.user{flex-direction:row-reverse}
-.avatar{width:32px;height:32px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;font-family:var(--mono)}
-.avatar.bot{background:var(--ink);color:var(--paper)}
-.avatar.user{background:var(--cream);color:var(--ink);border:1px solid var(--line)}
-.bubble{max-width:75%;padding:.75rem 1rem;border-radius:12px;font-size:.875rem;line-height:1.6}
-.bubble.bot{background:var(--paper);border:1px solid var(--line);border-radius:4px 12px 12px 12px}
-.bubble.user{background:var(--ink);color:var(--paper);border-radius:12px 4px 12px 12px}
-
-/* TYPING */
-.typing{display:flex;gap:4px;align-items:center;padding:.75rem 1rem}
-.typing span{width:6px;height:6px;background:var(--muted);border-radius:50%;animation:bounce .9s infinite}
-.typing span:nth-child(2){animation-delay:.15s}
-.typing span:nth-child(3){animation-delay:.3s}
-
-/* SUGGESTIONS */
-.suggestions{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}
-.sug{background:none;border:1px solid var(--line);border-radius:999px;padding:.4rem .85rem;font-family:var(--font);font-size:.78rem;color:var(--ink);cursor:pointer;transition:all .15s}
-.sug:hover{border-color:var(--ink);background:var(--cream)}
-
-/* INPUT */
-.input-wrap{border-top:1px solid var(--line);padding:1rem 0 1.5rem;flex-shrink:0}
-.input-row{display:flex;gap:.6rem;align-items:flex-end}
-.inp{flex:1;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:.65rem .9rem;font-family:var(--font);font-size:.875rem;color:var(--ink);outline:none;resize:none;line-height:1.5;max-height:120px;transition:border-color .15s}
-.inp:focus{border-color:var(--ink)}
-.inp::placeholder{color:var(--muted)}
-.send-btn{background:var(--ink);color:var(--paper);border:none;border-radius:8px;width:40px;height:40px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:opacity .15s}
-.send-btn:hover{opacity:.8}
-.send-btn:disabled{opacity:.3;cursor:not-allowed}
-.send-btn svg{width:16px;height:16px;fill:currentColor}
-
-@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
-@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+.wrap{max-width:680px;width:100%;margin:0 auto;padding:2rem 1.25rem 1rem;flex:1;display:flex;flex-direction:column}
+h1{font-size:1.8rem;font-weight:700;letter-spacing:-.5px;margin-bottom:.35rem}
+.sub{font-size:.9rem;color:var(--muted);margin-bottom:1.25rem}
+#chat{flex:1;display:flex;flex-direction:column;gap:.75rem;margin-bottom:1rem}
+.msg{max-width:88%;padding:.8rem 1rem;border-radius:10px;font-size:.9rem;line-height:1.6;white-space:pre-line}
+.bot{background:#fff;border:1px solid var(--line);align-self:flex-start}
+.me{background:var(--ink);color:#fff;align-self:flex-end}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}
+.chip{font-family:var(--font);font-size:.8rem;background:#fff;border:1px solid var(--line);border-radius:999px;padding:.45rem .85rem;cursor:pointer;color:var(--ink)}
+.chip:hover{border-color:var(--green);color:var(--green)}
+form{display:flex;gap:.5rem;position:sticky;bottom:0;background:var(--paper);padding:.75rem 0 1rem}
+input{flex:1;font-family:var(--font);font-size:16px;padding:.75rem 1rem;border:1px solid var(--line);border-radius:8px;background:#fff;outline:none}
+input:focus{border-color:var(--green)}
+button.send{font-family:var(--font);font-weight:600;background:var(--green);color:#fff;border:0;border-radius:8px;padding:0 1.25rem;cursor:pointer}
+.note{font-family:var(--mono);font-size:.65rem;color:var(--muted);text-align:center;padding:0 0 1.5rem}
+a{color:var(--green)}
 </style>
 </head>
 <body>
-
 <nav class="nav">
   <a class="logo" href="/">fivvy<em>.</em></a>
   <a class="back" href="/">← Volver a la app</a>
 </nav>
-
-<div class="chat-wrap">
-  <div class="messages" id="messages"></div>
-
-  <div class="suggestions" id="suggestions">
-    <button class="sug" onclick="sendSuggestion(this)">¿Cómo cancelo mi suscripción?</button>
-    <button class="sug" onclick="sendSuggestion(this)">¿Cómo solicito un reembolso?</button>
-    <button class="sug" onclick="sendSuggestion(this)">¿Qué incluye el plan Pro?</button>
-    <button class="sug" onclick="sendSuggestion(this)">Mis datos no se guardan</button>
-    <button class="sug" onclick="sendSuggestion(this)">¿En qué países está disponible?</button>
-  </div>
-
-  <div class="input-wrap">
-    <div class="input-row">
-      <textarea class="inp" id="inp" placeholder="Escribe tu pregunta..." rows="1"
-        onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
-      <button class="send-btn" id="sendBtn" onclick="sendMessage()" aria-label="Enviar">
-        <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
-      </button>
-    </div>
-  </div>
+<div class="wrap">
+  <h1>Soporte</h1>
+  <p class="sub">Elige una pregunta o escribe la tuya. Respuestas automáticas con información de fivvy.</p>
+  <div id="chat"></div>
+  <div class="chips" id="chips"></div>
+  <form id="f"><input id="q" placeholder="Escribe tu pregunta…" autocomplete="off"/><button class="send" type="submit">Enviar</button></form>
+  <p class="note">Asistente de respuestas predefinidas · No ofrece asesoría financiera</p>
 </div>
-
 <script>
-const SYSTEM = `Eres el asistente de soporte de fivvy, una app de finanzas personales para usuarios latinoamericanos. Tu nombre es Fivi.
-
-Sobre fivvy:
-- Es una PWA (app web instalable) de finanzas personales
-- Tiene plan Free (gratis, básico) y plan Pro ($9.99/mes o $95.88/año)
-- El plan Pro incluye: reportes avanzados, metas de ahorro, exportar PDF/Excel, presupuestos personalizados, insights con IA
-- Los datos se guardan localmente en el dispositivo del usuario (localStorage)
-- Disponible en fivvy.it.com para cualquier país hispanohablante
-- Los pagos se procesan de forma segura
-
-Política de reembolso: 7 días de garantía en el primer pago. Las renovaciones no tienen reembolso.
-Cancelación: el usuario puede cancelar desde su cuenta en el procesador de pagos antes de la fecha de renovación.
-
-Instrucciones:
-- Responde siempre en español, de forma amable, clara y concisa
-- Máximo 3-4 oraciones por respuesta
-- Si no sabes algo específico, ofrece contactar soporte por email
-- No inventes información que no tienes
-- Si el problema es técnico complejo, sugiere borrar caché o reinstalar la app`;
-
-let history = [];
-let isLoading = false;
-
-function addMessage(role, text) {
-  const msgs = document.getElementById('messages');
-  const div = document.createElement('div');
-  div.className = `msg ${role}`;
-
-  const initials = role === 'bot' ? 'Fi' : 'Tú';
-  div.innerHTML = `
-    <div class="avatar ${role}">${initials}</div>
-    <div class="bubble ${role}">${text}</div>
-  `;
-  msgs.appendChild(div);
-  msgs.scrollTop = msgs.scrollHeight;
+var CONTACT = "Si no encontré tu respuesta, escríbenos por email a soporte@fivvy.it.com con tu consulta y respondemos en un máximo de 48 horas hábiles.";
+var FAQ = [
+ {t:"¿Qué incluye el Plan Free?", k:["free","gratis","gratuito","incluye free","basico","básico"],
+  a:"El Plan Free es gratuito y sin límite de tiempo. Incluye registrar ingresos y gastos, categorías, presupuestos, panel de resumen, búsqueda y filtros de movimientos, y exportar tus movimientos a un archivo compatible con Excel (CSV)."},
+ {t:"¿Qué incluye el Plan Pro?", k:["pro","incluye","suscripcion","suscripción","premium","precio","cuesta","costo","vale"],
+  a:"El Plan Pro cuesta $9.99 al mes o $95.88 al año. Hoy desbloquea:\n• Metas de ahorro con barra de progreso\n• Registro y seguimiento de deudas y préstamos\n\nPronto iremos agregando más funciones; las nuevas se anunciarán en la app y en la página de precios."},
+ {t:"¿Cómo me suscribo al Plan Pro?", k:["suscribo","suscribir","pagar","comprar","upgrade","mejorar plan","activar"],
+  a:"Dentro de la app toca el botón Pro o cualquiera de las pestañas con candado, elige mensual o anual y sigue el pago seguro. Si tienes problemas con el pago, escríbenos y lo revisamos."},
+ {t:"¿Cómo cancelo mi suscripción?", k:["cancelar","cancelo","cancelación","cancelacion","baja","dar de baja","renovación","renovacion"],
+  a:"Puedes cancelar en cualquier momento desde el enlace de gestión de suscripción que recibes en el correo del pago. Mantienes el Plan Pro hasta el final del período pagado y no se hacen más cargos. Cancela al menos 24 horas antes de la renovación. Si no encuentras el correo, contáctanos."},
+ {t:"¿Puedo pedir reembolso?", k:["reembolso","devolucion","devolución","devolver","dinero","refund"],
+  a:"Sí. Ofrecemos reembolso completo dentro de los primeros 7 días calendario desde tu primer pago. Las renovaciones posteriores no son reembolsables. Escríbenos con el email de tu suscripción y la fecha del cargo; procesamos en 3-5 días hábiles. Más detalles en la Política de Reembolso (/refund.html)."},
+ {t:"Mis datos no se guardan / desaparecieron", k:["datos","guardan","desaparecieron","perdi","perdí","borraron","no aparece","perdidos","respaldo"],
+  a:"fivvy guarda tus datos solo en tu dispositivo (no en nuestros servidores). Pueden perderse si:\n• Borras los datos del sitio o el historial del navegador (en Safari: Ajustes > Safari > Borrar historial)\n• Cambias de navegador o de dispositivo\n• Desinstalas la app instalada y vuelves a usarla desde el navegador\n\nRecomendación: no borres los datos del sitio y exporta tus movimientos con regularidad como respaldo."},
+ {t:"¿Cómo instalo fivvy en mi celular?", k:["instalar","instalo","descargar","descarga","pantalla de inicio","app","celular","movil","móvil","icono"],
+  a:"iPhone (Safari): abre fivvy.it.com, toca Compartir y luego 'Añadir a pantalla de inicio'.\nAndroid (Chrome): toca el menú ⋮ y 'Instalar aplicación' o 'Añadir a pantalla de inicio'.\n\nSi la app muestra una versión vieja, ciérrala por completo y ábrela de nuevo; si persiste, elimínala de la pantalla de inicio y vuelve a añadirla (esto no borra tus datos si no limpias los datos del navegador)."},
+ {t:"¿Cómo exporto mis movimientos?", k:["exportar","excel","csv","descargar movimientos","archivo","pdf"],
+  a:"En la pestaña de Movimientos usa el botón de exportar: se descarga un archivo CSV que puedes abrir en Excel o Google Sheets. Respeta los filtros que tengas aplicados (fechas, tipo, categoría). La exportación en PDF aún no está disponible."},
+ {t:"¿Puedo usar varias cuentas?", k:["cuentas","cuenta","banco","efectivo","tarjeta","varias"],
+  a:"Sí. En la pestaña Cuentas puedes tener efectivo, banco, tarjeta u otras, y asignar cada movimiento a una cuenta para ver el saldo de cada una."},
+ {t:"¿Cómo funcionan los presupuestos?", k:["presupuesto","presupuestos","limite","límite","categoria","categoría"],
+  a:"En la pestaña Presupuesto defines un límite por categoría y fivvy te muestra cuánto llevas gastado frente a ese límite durante el mes."},
+ {t:"¿Es seguro? ¿Quién ve mis datos?", k:["seguro","seguridad","privacidad","privado","datos personales","quien ve","quién ve"],
+  a:"Tus movimientos se guardan localmente en tu dispositivo y no se envían a nuestros servidores. Los pagos los procesa un procesador de pagos externo, por lo que nunca vemos los datos de tu tarjeta. Consulta la Política de Privacidad (/privacy.html)."},
+ {t:"¿fivvy da asesoría financiera?", k:["asesoria","asesoría","asesor","consejo","consejos","inversion","inversión","invertir","prestamo","préstamo"],
+  a:"No. fivvy es una herramienta para registrar y organizar tus finanzas personales. No ofrece asesoría financiera, de inversión ni de crédito, y no te recomendamos productos financieros."},
+ {t:"Quiero hablar con una persona", k:["persona","humano","contacto","contactar","email","correo","ayuda","hablar","problema","error","falla"],
+  a:CONTACT}
+];
+var chat=document.getElementById('chat'),chips=document.getElementById('chips'),q=document.getElementById('q');
+function add(t,c){var d=document.createElement('div');d.className='msg '+c;d.textContent=t;chat.appendChild(d);window.scrollTo(0,document.body.scrollHeight)}
+function norm(s){return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')}
+function answer(text){
+  var n=norm(text),best=null,score=0;
+  FAQ.forEach(function(f){var s=0;f.k.forEach(function(k){if(n.indexOf(norm(k))>-1)s+=norm(k).length});if(s>score){score=s;best=f}});
+  return best?best.a:"No estoy seguro de haber entendido tu pregunta. Prueba con alguna de las sugerencias o con otras palabras.\n\n"+CONTACT;
 }
-
-function addTyping() {
-  const msgs = document.getElementById('messages');
-  const div = document.createElement('div');
-  div.className = 'msg bot';
-  div.id = 'typing';
-  div.innerHTML = `
-    <div class="avatar bot">Fi</div>
-    <div class="bubble bot typing"><span></span><span></span><span></span></div>
-  `;
-  msgs.appendChild(div);
-  msgs.scrollTop = msgs.scrollHeight;
-}
-
-function removeTyping() {
-  const t = document.getElementById('typing');
-  if (t) t.remove();
-}
-
-function autoResize(el) {
-  el.style.height = 'auto';
-  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
-}
-
-function handleKey(e) {
-  if (e.key === 'Enter' && !e.shiftKey) {
-    e.preventDefault();
-    sendMessage();
-  }
-}
-
-function sendSuggestion(btn) {
-  const text = btn.textContent;
-  document.getElementById('suggestions').style.display = 'none';
-  processMessage(text);
-}
-
-function sendMessage() {
-  const inp = document.getElementById('inp');
-  const text = inp.value.trim();
-  if (!text || isLoading) return;
-  inp.value = '';
-  inp.style.height = 'auto';
-  document.getElementById('suggestions').style.display = 'none';
-  processMessage(text);
-}
-
-async function processMessage(text) {
-  addMessage('user', text);
-  history.push({ role: 'user', content: text });
-
-  isLoading = true;
-  document.getElementById('sendBtn').disabled = true;
-  addTyping();
-
-  try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 1000,
-        system: SYSTEM,
-        messages: history
-      })
-    });
-
-    const data = await res.json();
-    const reply = data.content?.[0]?.text || 'Lo siento, hubo un error. Por favor intenta de nuevo.';
-
-    removeTyping();
-    addMessage('bot', reply);
-    history.push({ role: 'assistant', content: reply });
-
-  } catch(e) {
-    removeTyping();
-    addMessage('bot', 'Lo siento, no pude conectarme en este momento. Por favor intenta de nuevo en unos segundos.');
-  }
-
-  isLoading = false;
-  document.getElementById('sendBtn').disabled = false;
-  document.getElementById('inp').focus();
-}
-
-// Mensaje de bienvenida
-window.onload = () => {
-  addMessage('bot', '¡Hola! Soy Fivi, el asistente de soporte de fivvy. ¿En qué puedo ayudarte hoy?');
-};
+function ask(t){add(t,'me');setTimeout(function(){add(answer(t),'bot')},250)}
+FAQ.slice(0,12).forEach(function(f){var b=document.createElement('button');b.className='chip';b.type='button';b.textContent=f.t;b.onclick=function(){ask(f.t)};chips.appendChild(b)});
+document.getElementById('f').onsubmit=function(e){e.preventDefault();var v=q.value.trim();if(!v)return;q.value='';ask(v)};
+add("¡Hola! Soy el asistente de fivvy. Puedo ayudarte con planes, pagos, reembolsos, instalación y problemas con tus datos. ¿Qué necesitas?",'bot');
 </script>
 </body>
 </html>
