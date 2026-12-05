@@ -178,8 +178,14 @@ body{background:var(--paper);color:var(--ink);font-family:var(--font);min-height
 
 const CATS = {
   Comida:"#c0392b", Transporte:"#2980b9", Ocio:"#8e44ad",
-  Salud:"#27ae60", Servicios:"#d35400", Ropa:"#16a085", Otro:"#7f8c8d"
+  Salud:"#27ae60", Servicios:"#d35400", Ropa:"#16a085",
+  Ahorro:"#b8860b", Otro:"#7f8c8d"
 };
+const INCOME_CATS = {
+  Salario:"#1a7a4a", Freelance:"#2e9e6b", Ventas:"#17a589",
+  Bono:"#b8860b", Regalo:"#af7ac5", Otro:"#7f8c8d"
+};
+const catsFor = type => Object.keys(type==="i"?INCOME_CATS:CATS);
 const BUDGETS = [
   {cat:"Comida",limit:500},{cat:"Transporte",limit:200},
   {cat:"Ocio",limit:150},{cat:"Servicios",limit:300}
@@ -207,7 +213,16 @@ const SEED_DEBTS = [
 ];
 
 const fmt    = n => "$" + Math.abs(n).toLocaleString("es-EC",{minimumFractionDigits:2,maximumFractionDigits:2});
-const catColor = c => CATS[c] ?? "#7f8c8d";
+const catColor = c => CATS[c] ?? INCOME_CATS[c] ?? "#7f8c8d";
+const MESES = {ene:0,jan:0,feb:1,mar:2,abr:3,apr:3,may:4,jun:5,jul:6,ago:7,aug:7,sep:8,set:8,oct:9,nov:10,dic:11,dec:11};
+// Fecha ISO (AAAA-MM-DD) de un movimiento; los antiguos solo tienen "05 dic" y se asume el año actual
+const txISO = t => {
+  if(t.iso) return t.iso;
+  const m = String(t.date||"").trim().toLowerCase().match(/^(\d{1,2})\s+([a-záéíóú]{3})/);
+  if(!m || MESES[m[2]]===undefined) return "";
+  const y = new Date().getFullYear();
+  return `${y}-${String(MESES[m[2]]+1).padStart(2,"0")}-${m[1].padStart(2,"0")}`;
+};
 const todayISO = () => new Date().toISOString().split("T")[0];
 const fmtDate  = iso => new Date(iso+"T12:00:00").toLocaleDateString("es-EC",{day:"2-digit",month:"short"});
 
@@ -234,7 +249,7 @@ function exportExcel(txs, accounts) {
 }
 
 // ── ADD FORM ──────────────────────────────────────────────────────
-function AddForm({ form, setForm, onAdd, accounts }) {
+function AddForm({ form, setForm, onAdd, accounts, goals=[], isPro=false }) {
   return (
     <div className="form-card">
       <div className="form-lbl">Agregar movimiento</div>
@@ -248,7 +263,7 @@ function AddForm({ form, setForm, onAdd, accounts }) {
       </div>
       <div className="g3">
         <select className="inp" value={form.cat} onChange={e=>setForm(f=>({...f,cat:e.target.value}))}>
-          {Object.keys(CATS).map(c=><option key={c}>{c}</option>)}
+          {catsFor(form.type).map(c=><option key={c}>{c}</option>)}
         </select>
         <input className="inp" type="date" value={form.date}
           onChange={e=>setForm(f=>({...f,date:e.target.value}))}/>
@@ -256,9 +271,19 @@ function AddForm({ form, setForm, onAdd, accounts }) {
           {accounts.map(a=><option key={a.id} value={a.id}>{a.icon} {a.name}</option>)}
         </select>
       </div>
+      {form.type==="e"&&form.cat==="Ahorro"&&(
+        goals.length>0
+          ? <select className="inp" style={{marginBottom:".6rem"}} value={form.goalId||""} onChange={e=>setForm(f=>({...f,goalId:e.target.value}))}>
+              <option value="">🎯 ¿A qué meta va este ahorro? (opcional)</option>
+              {goals.map(g=><option key={g.id} value={g.id}>{g.icon} {g.name}</option>)}
+            </select>
+          : <div style={{fontSize:".72rem",color:"var(--muted)",marginBottom:".6rem",lineHeight:1.5}}>
+              {isPro?"Crea una meta en la pestaña Metas para asignarle tus ahorros.":"Con el Plan Pro puedes asignar tus ahorros a una meta."}
+            </div>
+      )}
       <div className="seg">
-        <button className={form.type==="e"?"exp":""} onClick={()=>setForm(f=>({...f,type:"e"}))}>Gasto</button>
-        <button className={form.type==="i"?"inc":""} onClick={()=>setForm(f=>({...f,type:"i"}))}>Ingreso</button>
+        <button className={form.type==="e"?"exp":""} onClick={()=>setForm(f=>({...f,type:"e",cat:catsFor("e").includes(f.cat)?f.cat:"Comida"}))}>Gasto</button>
+        <button className={form.type==="i"?"inc":""} onClick={()=>setForm(f=>({...f,type:"i",cat:catsFor("i").includes(f.cat)?f.cat:"Salario"}))}>Ingreso</button>
       </div>
       <button className="add-btn" onClick={onAdd}>+ Agregar</button>
     </div>
@@ -272,7 +297,7 @@ function TxRow({ t, showDel, onDel, accName }) {
       <div className="dot" style={{background:catColor(t.cat)}}/>
       <div className="tx-body">
         <div className="tx-name">{t.name}</div>
-        <div className="tx-meta">{t.cat} · {t.date}{accName ? ` · ${accName}` : ""}</div>
+        <div className="tx-meta">{t.cat} · {t.date}{accName ? ` · ${accName}` : ""}{t.goalName ? ` · 🎯 ${t.goalName}` : ""}</div>
       </div>
       <div className="tx-amt" style={{color:t.type==="i"?"var(--green)":"var(--red)"}}>
         {t.type==="i"?"+":"-"}{fmt(t.amount)}
@@ -524,7 +549,7 @@ function exportPDF(txs, accounts) {
   const esc = v => String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const inc = txs.filter(t=>t.type==="i").reduce((s,t)=>s+Math.abs(t.amount),0);
   const exp = txs.filter(t=>t.type==="e").reduce((s,t)=>s+Math.abs(t.amount),0);
-  const rows = [...txs].sort((a,b)=>b.date.localeCompare(a.date)).map(t=>`
+  const rows = [...txs].sort((a,b)=>txISO(b).localeCompare(txISO(a))).map(t=>`
     <tr><td>${esc(t.date)}</td><td>${esc(t.name)}</td><td>${esc(t.cat)}</td>
     <td>${esc(accounts.find(a=>a.id===t.accountId)?.name ?? "General")}</td>
     <td style="text-align:right;color:${t.type==="i"?"#1a7a4a":"#c0392b"}">${t.type==="i"?"+":"-"}${fmt(t.amount)}</td></tr>`).join("");
@@ -559,7 +584,7 @@ function ReportsView({ txs }) {
   const byMonth = useMemo(()=>{
     const m = {};
     txs.forEach(t=>{
-      const k = (t.date||"").slice(0,7); if(k.length!==7) return;
+      const k = txISO(t).slice(0,7); if(k.length!==7) return;
       m[k] = m[k] || {i:0,e:0,cats:{}};
       const v = Math.abs(t.amount);
       if(t.type==="i") m[k].i += v;
@@ -664,7 +689,7 @@ export default function App() {
   const [filterType,setFilterType]=useState("todos");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo,   setDateTo]   = useState("");
-  const [form, setForm] = useState({name:"",amount:"",cat:"Comida",type:"e",date:todayISO(),accountId:accounts[0]?.id??"a1"});
+  const [form, setForm] = useState({name:"",amount:"",cat:"Comida",type:"e",date:todayISO(),accountId:accounts[0]?.id??"a1",goalId:""});
 
   useEffect(()=>{save("fivvy_txs",txs);},[txs]);
   useEffect(()=>{save("fivvy_pro",isPro);},[isPro]);
@@ -704,12 +729,26 @@ export default function App() {
     if(!form.name.trim()||!form.amount) return;
     const amount = form.type==="e"?-Math.abs(parseFloat(form.amount)):Math.abs(parseFloat(form.amount));
     const date   = form.date?fmtDate(form.date):fmtDate(todayISO());
-    setTxs(p=>[{id:nextId,name:form.name,cat:form.cat,amount,date,type:form.type,accountId:form.accountId},...p]);
+    const iso = form.date||todayISO();
+    let goalId, goalName, goalAmt;
+    if(isPro && form.type==="e" && form.cat==="Ahorro" && form.goalId){
+      const g = goals.find(x=>x.id===form.goalId);
+      if(g){
+        goalAmt = Math.abs(amount);
+        goalId = g.id; goalName = g.name;
+        setGoals(p=>p.map(x=>x.id===g.id?{...x,saved:x.saved+goalAmt}:x));
+      }
+    }
+    setTxs(p=>[{id:nextId,name:form.name,cat:form.cat,amount,date,iso,type:form.type,accountId:form.accountId,...(goalId?{goalId,goalName,goalAmt}:{})},...p]);
     setNextId(n=>n+1);
-    setForm(f=>({...f,name:"",amount:"",date:todayISO()}));
-  },[form,nextId]);
+    setForm(f=>({...f,name:"",amount:"",date:todayISO(),goalId:""}));
+  },[form,nextId,goals,isPro]);
 
-  const delTx = useCallback(id=>setTxs(p=>p.filter(t=>t.id!==id)),[]);
+  const delTx = id => {
+    const t = txs.find(x=>x.id===id);
+    if(t && t.goalId && t.goalAmt) setGoals(p=>p.map(g=>g.id===t.goalId?{...g,saved:Math.max(0,g.saved-t.goalAmt)}:g));
+    setTxs(p=>p.filter(x=>x.id!==id));
+  };
 
   const budgets = BUDGETS.map(b=>({
     ...b,
@@ -795,7 +834,7 @@ export default function App() {
             </div>
           </div>
 
-          <AddForm form={form} setForm={setForm} onAdd={addTx} accounts={accounts}/>
+          <AddForm form={form} setForm={setForm} onAdd={addTx} accounts={accounts} goals={isPro?goals:[]} isPro={isPro}/>
 
           <div className="sec-lbl">Recientes</div>
           <div className="tx-list">
@@ -808,7 +847,7 @@ export default function App() {
 
         {/* ── MOVIMIENTOS ── */}
         {tab==="movements"&&<>
-          <AddForm form={form} setForm={setForm} onAdd={addTx} accounts={accounts}/>
+          <AddForm form={form} setForm={setForm} onAdd={addTx} accounts={accounts} goals={isPro?goals:[]} isPro={isPro}/>
 
           {/* Search */}
           <div className="search-bar">
@@ -825,12 +864,12 @@ export default function App() {
           <div className="filter-row">
             {["todos","i","e"].map(f=>(
               <button key={f} className={`filter-btn ${filterType===f?"on":""}`}
-                onClick={()=>setFilterType(f)}>
+                onClick={()=>{setFilterType(f);setFilterCat("todas");}}>
                 {f==="todos"?"Todos":f==="i"?"Ingresos":"Gastos"}
               </button>
             ))}
             <div style={{width:"1px",background:"var(--line)",margin:"0 .25rem"}}/>
-            {["todas",...Object.keys(CATS)].map(c=>(
+            {["todas",...(filterType==="i"?Object.keys(INCOME_CATS):filterType==="e"?Object.keys(CATS):[...new Set([...Object.keys(CATS),...Object.keys(INCOME_CATS)])])].map(c=>(
               <button key={c} className={`filter-btn ${filterCat===c?"on":""}`}
                 onClick={()=>setFilterCat(c)}>
                 {c==="todas"?"Todas":c}
@@ -939,14 +978,14 @@ export default function App() {
                   <div style={{display:"flex",gap:".4rem"}}>
                     <button className="goal-add-btn" onClick={()=>{
                       const n=parseFloat(prompt("¿Cuánto agregar al ahorro?"));
-                      if(!isNaN(n)&&n>0) setGoals(p=>p.map(x=>x.id===g.id?{...x,saved:Math.min(x.saved+n,x.target)}:x));
+                      if(!isNaN(n)&&n>0) setGoals(p=>p.map(x=>x.id===g.id?{...x,saved:x.saved+n}:x));
                     }}>+ Ahorrar</button>
                     <button className="del-btn" style={{opacity:.4}} onClick={()=>setGoals(p=>p.filter(x=>x.id!==g.id))}>✕</button>
                   </div>
                 </div>
                 <div className="track"><div className="fill" style={{width:`${pct}%`,background:g.color}}/></div>
                 <div className="goal-pct" style={{color:g.color}}>
-                  {pct.toFixed(0)}%{pct>=100?" · ✅ Completada":` · Faltan ${fmt(remaining)}`}
+                  {((g.saved/g.target)*100).toFixed(0)}%{g.saved>g.target?` · ✅ Superada por ${fmt(g.saved-g.target)}`:pct>=100?" · ✅ Completada":` · Faltan ${fmt(remaining)}`}
                 </div>
               </div>
             );
