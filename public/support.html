@@ -43,7 +43,7 @@ a{color:var(--green)}
   <div id="chat"></div>
   <div class="chips" id="chips"></div>
   <form id="f"><input id="q" placeholder="Escribe tu pregunta…" autocomplete="off"/><button class="send" type="submit">Enviar</button></form>
-  <p class="note">Asistente de respuestas predefinidas · No ofrece asesoría financiera</p>
+  <p class="note">Asistente de respuestas predefinidas · No ofrece asesoría ni recomendaciones financieras</p>
 </div>
 <script>
 var CONTACT = "Si no encontré tu respuesta, escríbenos por email a soporte@fivvy.it.com con tu consulta y respondemos en un máximo de 48 horas hábiles.";
@@ -51,9 +51,9 @@ var FAQ = [
  {t:"¿Qué incluye el Plan Free?", k:["free","gratis","gratuito","incluye free","basico","básico"],
   a:"El Plan Free es gratuito y sin límite de tiempo. Incluye registrar ingresos y gastos, categorías, presupuestos, panel de resumen, búsqueda y filtros de movimientos, y exportar tus movimientos a un archivo compatible con Excel (CSV)."},
  {t:"¿Qué incluye el Plan Pro?", k:["pro","incluye","suscripcion","suscripción","premium","precio","cuesta","costo","vale"],
-  a:"El Plan Pro cuesta $9.99 al mes o $95.88 al año. Hoy desbloquea:\n• Metas de ahorro con barra de progreso\n• Registro y seguimiento de deudas y préstamos\n\nPronto iremos agregando más funciones; las nuevas se anunciarán en la app y en la página de precios."},
+  a:"El Plan Pro cuesta $9.99 al mes o $95.88 al año. Hoy desbloquea:\n• Metas de ahorro con barra de progreso\n• Registro y seguimiento de deudas y préstamos\n• Reportes con gráficas y comparativa mes a mes\n• Exportar tus movimientos a PDF\n\nPronto iremos agregando más funciones; las nuevas se anunciarán en la app y en la página de precios."},
  {t:"¿Cómo me suscribo al Plan Pro?", k:["suscribo","suscribir","pagar","comprar","upgrade","mejorar plan","activar"],
-  a:"Dentro de la app toca el botón Pro o cualquiera de las pestañas con candado, elige mensual o anual y sigue el pago seguro. Si tienes problemas con el pago, escríbenos y lo revisamos."},
+  a:"Dentro de la app toca el botón Pro o cualquiera de las pestañas con candado, elige mensual o anual y paga en la página segura de Gumroad. Te llegará por correo una clave de licencia: vuelve a la app, toca 'Ya tengo una clave de licencia' y pégala para activar Pro. Si no te llega o tienes problemas, escríbenos y lo revisamos."},
  {t:"¿Cómo cancelo mi suscripción?", k:["cancelar","cancelo","cancelación","cancelacion","baja","dar de baja","renovación","renovacion"],
   a:"Puedes cancelar en cualquier momento desde el enlace de gestión de suscripción que recibes en el correo del pago. Mantienes el Plan Pro hasta el final del período pagado y no se hacen más cargos. Cancela al menos 24 horas antes de la renovación. Si no encuentras el correo, contáctanos."},
  {t:"¿Puedo pedir reembolso?", k:["reembolso","devolucion","devolución","devolver","dinero","refund"],
@@ -63,15 +63,15 @@ var FAQ = [
  {t:"¿Cómo instalo fivvy en mi celular?", k:["instalar","instalo","descargar","descarga","pantalla de inicio","app","celular","movil","móvil","icono"],
   a:"iPhone (Safari): abre fivvy.it.com, toca Compartir y luego 'Añadir a pantalla de inicio'.\nAndroid (Chrome): toca el menú ⋮ y 'Instalar aplicación' o 'Añadir a pantalla de inicio'.\n\nSi la app muestra una versión vieja, ciérrala por completo y ábrela de nuevo; si persiste, elimínala de la pantalla de inicio y vuelve a añadirla (esto no borra tus datos si no limpias los datos del navegador)."},
  {t:"¿Cómo exporto mis movimientos?", k:["exportar","excel","csv","descargar movimientos","archivo","pdf"],
-  a:"En la pestaña de Movimientos usa el botón de exportar: se descarga un archivo CSV que puedes abrir en Excel o Google Sheets. Respeta los filtros que tengas aplicados (fechas, tipo, categoría). La exportación en PDF aún no está disponible."},
+  a:"En la pestaña de Movimientos usa el botón de exportar: se descarga un archivo CSV que puedes abrir en Excel o Google Sheets. Respeta los filtros que tengas aplicados (fechas, tipo, categoría). La exportación a PDF está incluida en el Plan Pro: usa el botón PDF y elige 'Guardar como PDF' en la ventana de impresión."},
  {t:"¿Puedo usar varias cuentas?", k:["cuentas","cuenta","banco","efectivo","tarjeta","varias"],
   a:"Sí. En la pestaña Cuentas puedes tener efectivo, banco, tarjeta u otras, y asignar cada movimiento a una cuenta para ver el saldo de cada una."},
  {t:"¿Cómo funcionan los presupuestos?", k:["presupuesto","presupuestos","limite","límite","categoria","categoría"],
   a:"En la pestaña Presupuesto defines un límite por categoría y fivvy te muestra cuánto llevas gastado frente a ese límite durante el mes."},
  {t:"¿Es seguro? ¿Quién ve mis datos?", k:["seguro","seguridad","privacidad","privado","datos personales","quien ve","quién ve"],
-  a:"Tus movimientos se guardan localmente en tu dispositivo y no se envían a nuestros servidores. Los pagos los procesa un procesador de pagos externo, por lo que nunca vemos los datos de tu tarjeta. Consulta la Política de Privacidad (/privacy.html)."},
+  a:"Tus movimientos se guardan localmente en tu dispositivo y no se envían a nuestros servidores. Los pagos los procesa Gumroad, por lo que nunca vemos los datos de tu tarjeta. Consulta la Política de Privacidad (/privacy.html)."},
  {t:"¿fivvy da asesoría financiera?", k:["asesoria","asesoría","asesor","consejo","consejos","inversion","inversión","invertir","prestamo","préstamo"],
-  a:"No. fivvy es una herramienta para registrar y organizar tus finanzas personales. No ofrece asesoría financiera, de inversión ni de crédito, y no te recomendamos productos financieros."},
+  a:"No. fivvy es una herramienta para registrar y organizar tus finanzas personales. No ofrece asesoría, recomendaciones financieras, de inversión ni de crédito, y no te recomendamos productos financieros."},
  {t:"Quiero hablar con una persona", k:["persona","humano","contacto","contactar","email","correo","ayuda","hablar","problema","error","falla"],
   a:CONTACT}
 ];
