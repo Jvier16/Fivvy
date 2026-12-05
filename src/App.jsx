@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 
-const LS_MONTHLY = "https://TU_TIENDA.lemonsqueezy.com/checkout/buy/TU_VARIANT_MENSUAL";
-const LS_ANNUAL  = "https://TU_TIENDA.lemonsqueezy.com/checkout/buy/TU_VARIANT_ANUAL";
+const CHECKOUT_URL = "https://fivvyapp.gumroad.com/l/fivvy-pro";
 
 const FONTS = `@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');`;
 
@@ -209,7 +208,6 @@ const SEED_DEBTS = [
 
 const fmt    = n => "$" + Math.abs(n).toLocaleString("es-EC",{minimumFractionDigits:2,maximumFractionDigits:2});
 const catColor = c => CATS[c] ?? "#7f8c8d";
-const isConfigured = url => !url.includes("TU_");
 const todayISO = () => new Date().toISOString().split("T")[0];
 const fmtDate  = iso => new Date(iso+"T12:00:00").toLocaleDateString("es-EC",{day:"2-digit",month:"short"});
 
@@ -289,14 +287,28 @@ function UpgradeModal({ onClose, onSuccess }) {
   const [billing,setBilling] = useState("monthly");
   const [plan,setPlan]       = useState("pro");
   const [step,setStep]       = useState("pick");
+  const [key,setKey]         = useState("");
+  const [busy,setBusy]       = useState(false);
+  const [err,setErr]         = useState("");
   const price  = billing==="annual"?7.99:9.99;
-  const total  = billing==="annual"?(price*12).toFixed(2):price.toFixed(2);
-  const period = billing==="annual"?"/año":"/mes";
-  const url    = billing==="annual"?LS_ANNUAL:LS_MONTHLY;
-  const ok     = isConfigured(url);
+  const total  = billing==="annual"?"95.88":"9.99";
+  const period = billing==="annual"?"/mes, facturado anual":"/mes";
+
+  const activate = async () => {
+    const k = key.trim();
+    if(k.length<8){setErr("Escribe tu clave de licencia completa.");return;}
+    setBusy(true);setErr("");
+    try{
+      const r = await fetch("/api/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({license_key:k})});
+      const d = await r.json();
+      if(d.valid){ save("fivvy_license",{key:k,checkedAt:Date.now()}); setStep("success"); }
+      else setErr(d.message||"No pudimos validar esa clave.");
+    }catch(e){ setErr("No pudimos conectar. Revisa tu internet e intenta de nuevo."); }
+    setBusy(false);
+  };
 
   return (
-    <div className="overlay" onClick={()=>step!=="waiting"&&onClose()}>
+    <div className="overlay" onClick={()=>!busy&&onClose()}>
       <div className="modal" onClick={e=>e.stopPropagation()}>
         {step==="pick"&&<>
           <div style={{fontWeight:700,fontSize:"1.45rem",marginBottom:".3rem"}}>Hazte Pro</div>
@@ -313,7 +325,7 @@ function UpgradeModal({ onClose, onSuccess }) {
                 <li className="y">Dashboard</li><li className="y">Movimientos</li>
                 <li className="y">Cuentas múltiples</li><li className="y">Filtros y búsqueda</li>
                 <li className="y">Exportar Excel</li><li className="n">Metas de ahorro</li>
-                <li className="n">Deudas</li><li className="n">Análisis IA</li>
+                <li className="n">Deudas y préstamos</li><li className="n">Reportes y PDF</li>
               </ul>
             </div>
             <div className={`plan ${plan==="pro"?"sel":""}`} onClick={()=>setPlan("pro")}>
@@ -321,12 +333,11 @@ function UpgradeModal({ onClose, onSuccess }) {
               <div className="plan-price" style={{color:"var(--gold)"}}>
                 ${price.toFixed(2)}<span>{period}</span>
               </div>
-              {billing==="annual"&&<div className="plan-save">Ahorras $23.88/año</div>}
+              {billing==="annual"&&<div className="plan-save">Ahorras $24.00/año</div>}
               <ul className="plan-feats">
                 <li className="y">Todo Free</li><li className="y">Metas de ahorro</li>
-                <li className="y">Deudas y préstamos</li><li className="y">Gastos recurrentes</li>
-                <li className="y">Análisis con IA</li><li className="y">Alertas de ahorro</li>
-                <li className="y">Plan financiero IA</li>
+                <li className="y">Deudas y préstamos</li><li className="y">Reportes con gráficas</li>
+                <li className="y">Exportar a PDF</li>
               </ul>
             </div>
           </div>
@@ -334,37 +345,49 @@ function UpgradeModal({ onClose, onSuccess }) {
             ?<button className="btn-main" onClick={onClose}>Continuar gratis</button>
             :<button className="btn-main" onClick={()=>setStep("confirm")}>Continuar →</button>
           }
+          <button className="btn-ghost" onClick={()=>setStep("license")}>Ya tengo una clave de licencia</button>
           <button className="btn-ghost" onClick={onClose}>Cancelar</button>
         </>}
         {step==="confirm"&&<>
           <div style={{display:"flex",alignItems:"center",marginBottom:"1.25rem"}}>
             <button className="back-btn" onClick={()=>setStep("pick")}>← Volver</button>
-            <div style={{fontWeight:700,fontSize:"1.3rem"}}>Confirmar pago</div>
+            <div style={{fontWeight:700,fontSize:"1.3rem"}}>Confirmar suscripción</div>
           </div>
-          {!ok&&<div style={{background:"#fff8e1",border:"1px solid #ffe082",borderRadius:"3px",padding:".7rem",marginBottom:".85rem",fontSize:".76rem",lineHeight:1.5}}>
-            <strong style={{display:"block",color:"#b8860b"}}>⚠️ Configura el procesador de pagos</strong>
-            Reemplaza LS_MONTHLY y LS_ANNUAL con tus URLs reales.
-          </div>}
           <div className="order">
             <div className="order-row"><span className="ol">Plan</span><span>Pro {billing==="annual"?"Anual":"Mensual"}</span></div>
-            <div className="order-row"><span className="ol">Precio</span><span>${price.toFixed(2)}{period}</span></div>
-            {billing==="annual"&&<div className="order-row"><span className="ol">Descuento</span><span style={{color:"var(--green)"}}>-$23.88</span></div>}
+            <div className="order-row"><span className="ol">Precio</span><span>{billing==="annual"?"$95.88/año":"$9.99/mes"}</span></div>
+            {billing==="annual"&&<div className="order-row"><span className="ol">Descuento</span><span style={{color:"var(--green)"}}>-$24.00</span></div>}
             <hr className="order-div"/>
             <div className="order-total"><span>Total hoy</span><span>${total} USD</span></div>
           </div>
-          <div className="methods">
-            {["💳 Visa","💳 Mastercard","🍎 Apple Pay","🔵 PayPal"].map(m=><span key={m} className="method">{m}</span>)}
+          <div style={{fontSize:".76rem",color:"var(--muted)",lineHeight:1.6,marginBottom:".85rem"}}>
+            Pagarás en una página segura de Gumroad. Elige allí el plan {billing==="annual"?"anual":"mensual"}.
+            Al terminar recibirás por correo tu <strong>clave de licencia</strong>; vuelve aquí y pégala para activar Pro.
           </div>
-          <button className="btn-main" onClick={()=>{if(!ok)return;window.open(url+"?embed=1","_blank","width=500,height=700");setStep("waiting");}} disabled={!ok}>
-            Pagar ${total} USD
+          <button className="btn-main" onClick={()=>{window.open(CHECKOUT_URL,"_blank");setStep("license");}}>
+            Ir a pagar ${total} USD
           </button>
-          <button className="btn-demo" onClick={()=>setStep("success")}>[demo] simular pago exitoso</button>
+          <button className="btn-ghost" onClick={()=>setStep("license")}>Ya pagué, ingresar mi clave</button>
         </>}
-        {step==="waiting"&&<div style={{textAlign:"center",padding:"1.5rem 0"}}>
-          <div className="spin"/>
-          <div style={{fontWeight:700,fontSize:"1.3rem",marginBottom:".5rem"}}>Esperando pago...</div>
-          <button className="btn-main" style={{maxWidth:"240px",margin:"0 auto"}} onClick={()=>setStep("success")}>Ya pagué — Activar Pro ✓</button>
-        </div>}
+        {step==="license"&&<>
+          <div style={{display:"flex",alignItems:"center",marginBottom:"1.25rem"}}>
+            <button className="back-btn" onClick={()=>setStep("pick")}>← Volver</button>
+            <div style={{fontWeight:700,fontSize:"1.3rem"}}>Activar Pro</div>
+          </div>
+          <div style={{fontSize:".82rem",color:"var(--muted)",lineHeight:1.6,marginBottom:".85rem"}}>
+            Pega la clave de licencia que te llegó por correo después de pagar.
+          </div>
+          <input className="inp" placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX" value={key}
+            onChange={e=>setKey(e.target.value)} onKeyDown={e=>e.key==="Enter"&&!busy&&activate()}
+            autoCapitalize="off" autoCorrect="off" spellCheck={false}/>
+          {err&&<div style={{color:"var(--red)",fontSize:".78rem",margin:".6rem 0",lineHeight:1.5}}>{err}</div>}
+          <button className="btn-main" style={{marginTop:".85rem"}} onClick={activate} disabled={busy}>
+            {busy?"Verificando…":"Activar Pro"}
+          </button>
+          <div style={{fontSize:".7rem",color:"var(--muted)",marginTop:".85rem",lineHeight:1.5}}>
+            ¿No te llegó? Revisa spam o escríbenos a soporte@fivvy.it.com.
+          </div>
+        </>}
         {step==="success"&&<div style={{textAlign:"center"}}>
           <span className="check-icon">✓</span>
           <div style={{fontWeight:700,fontSize:"1.5rem",marginBottom:".5rem"}}>¡Bienvenido a Pro!</div>
@@ -496,10 +519,139 @@ function AccountModal({ onClose, onSave }) {
   );
 }
 
+// ── PDF (ventana de impresión → "Guardar como PDF") ──────────────
+function exportPDF(txs, accounts) {
+  const esc = v => String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const inc = txs.filter(t=>t.type==="i").reduce((s,t)=>s+Math.abs(t.amount),0);
+  const exp = txs.filter(t=>t.type==="e").reduce((s,t)=>s+Math.abs(t.amount),0);
+  const rows = [...txs].sort((a,b)=>b.date.localeCompare(a.date)).map(t=>`
+    <tr><td>${esc(t.date)}</td><td>${esc(t.name)}</td><td>${esc(t.cat)}</td>
+    <td>${esc(accounts.find(a=>a.id===t.accountId)?.name ?? "General")}</td>
+    <td style="text-align:right;color:${t.type==="i"?"#1a7a4a":"#c0392b"}">${t.type==="i"?"+":"-"}${fmt(t.amount)}</td></tr>`).join("");
+  const w = window.open("","_blank");
+  if(!w){ alert("Tu navegador bloqueó la ventana. Permite las ventanas emergentes e intenta de nuevo."); return; }
+  w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"/><title>fivvy-movimientos</title>
+  <style>
+  body{font-family:Arial,Helvetica,sans-serif;color:#0f0f0f;margin:32px}
+  h1{font-size:22px;margin:0 0 4px} .sub{color:#8a8680;font-size:12px;margin-bottom:20px}
+  .sum{display:flex;gap:24px;margin-bottom:20px;font-size:14px}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{text-align:left;border-bottom:2px solid #0f0f0f;padding:6px 4px}
+  td{border-bottom:1px solid #e0ddd8;padding:6px 4px}
+  th:last-child{text-align:right}
+  .note{margin-top:24px;font-size:10px;color:#8a8680}
+  </style></head><body>
+  <h1>fivvy. · Reporte de movimientos</h1>
+  <div class="sub">Generado el ${new Date().toLocaleDateString("es-EC")} · ${txs.length} movimientos</div>
+  <div class="sum"><div><b>Ingresos:</b> ${fmt(inc)}</div><div><b>Gastos:</b> ${fmt(exp)}</div><div><b>Balance:</b> ${inc-exp<0?"-":""}${fmt(inc-exp)}</div></div>
+  <table><thead><tr><th>Fecha</th><th>Descripción</th><th>Categoría</th><th>Cuenta</th><th>Monto</th></tr></thead><tbody>${rows}</tbody></table>
+  <div class="note">Reporte generado a partir de los datos que registraste en fivvy. No constituye asesoría financiera.</div>
+  <script>window.onload=function(){setTimeout(function(){window.print();},300);};<\/script>
+  </body></html>`);
+  w.document.close();
+}
+
+// ── REPORTES (Pro) ────────────────────────────────────────────────
+const monthLabel = k => { const [y,m]=k.split("-"); return new Date(+y,+m-1,1).toLocaleDateString("es-EC",{month:"short",year:"2-digit"}); };
+const monthLong  = k => { const [y,m]=k.split("-"); return new Date(+y,+m-1,1).toLocaleDateString("es-EC",{month:"long",year:"numeric"}); };
+
+function ReportsView({ txs }) {
+  const byMonth = useMemo(()=>{
+    const m = {};
+    txs.forEach(t=>{
+      const k = (t.date||"").slice(0,7); if(k.length!==7) return;
+      m[k] = m[k] || {i:0,e:0,cats:{}};
+      const v = Math.abs(t.amount);
+      if(t.type==="i") m[k].i += v;
+      else { m[k].e += v; m[k].cats[t.cat] = (m[k].cats[t.cat]||0)+v; }
+    });
+    return m;
+  },[txs]);
+  const months = Object.keys(byMonth).sort();
+  const [sel,setSel] = useState("");
+  const cur = sel && byMonth[sel] ? sel : months[months.length-1];
+
+  if(months.length===0) return <div className="empty">registra movimientos para ver tus reportes</div>;
+
+  const catRows = Object.entries(byMonth[cur].cats).sort((a,b)=>b[1]-a[1]);
+  const totalExp = byMonth[cur].e || 1;
+  const last6 = months.slice(-6);
+  const maxVal = Math.max(1,...last6.map(k=>Math.max(byMonth[k].i,byMonth[k].e)));
+
+  return (<>
+    <div className="sec-lbl" style={{marginBottom:"1rem"}}>
+      Gastos por categoría
+      <select className="inp" style={{width:"auto",padding:".35rem .6rem",fontSize:".75rem"}} value={cur} onChange={e=>setSel(e.target.value)}>
+        {[...months].reverse().map(k=><option key={k} value={k}>{monthLong(k)}</option>)}
+      </select>
+    </div>
+    <div className="form-card">
+      {catRows.length===0&&<div className="empty" style={{padding:"1rem 0"}}>sin gastos en este mes</div>}
+      {catRows.map(([c,v])=>{
+        const pct=(v/totalExp)*100;
+        return(
+          <div key={c} style={{marginBottom:".85rem"}}>
+            <div style={{display:"flex",justifyContent:"space-between",fontSize:".85rem",marginBottom:".3rem"}}>
+              <span>{c}</span><span style={{fontFamily:"var(--mono)"}}>{fmt(v)} · {pct.toFixed(0)}%</span>
+            </div>
+            <div className="track"><div className="fill" style={{width:`${pct}%`,background:catColor(c)}}/></div>
+          </div>
+        );
+      })}
+      <div style={{display:"flex",justifyContent:"space-between",fontSize:".8rem",color:"var(--muted)",borderTop:"1px solid var(--line)",paddingTop:".7rem",marginTop:".4rem"}}>
+        <span>Total gastado</span><span style={{fontFamily:"var(--mono)"}}>{fmt(byMonth[cur].e)}</span>
+      </div>
+    </div>
+
+    <div className="sec-lbl" style={{marginBottom:"1rem"}}>Comparativa mes a mes</div>
+    <div className="form-card">
+      <div style={{display:"flex",alignItems:"flex-end",gap:".6rem",height:140,marginBottom:".5rem"}}>
+        {last6.map(k=>(
+          <div key={k} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",height:"100%",justifyContent:"flex-end"}}>
+            <div style={{display:"flex",alignItems:"flex-end",gap:3,height:"100%"}}>
+              <div title={"Ingresos "+fmt(byMonth[k].i)} style={{width:14,height:`${(byMonth[k].i/maxVal)*100}%`,background:"var(--green)",borderRadius:"2px 2px 0 0",minHeight:byMonth[k].i?2:0}}/>
+              <div title={"Gastos "+fmt(byMonth[k].e)} style={{width:14,height:`${(byMonth[k].e/maxVal)*100}%`,background:"var(--red)",borderRadius:"2px 2px 0 0",minHeight:byMonth[k].e?2:0}}/>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div style={{display:"flex",gap:".6rem",marginBottom:"1rem"}}>
+        {last6.map(k=><div key={k} style={{flex:1,textAlign:"center",fontFamily:"var(--mono)",fontSize:".62rem",color:"var(--muted)"}}>{monthLabel(k)}</div>)}
+      </div>
+      <div style={{display:"flex",gap:"1rem",fontSize:".7rem",color:"var(--muted)",marginBottom:"1rem"}}>
+        <span><span style={{display:"inline-block",width:8,height:8,background:"var(--green)",marginRight:4}}/>Ingresos</span>
+        <span><span style={{display:"inline-block",width:8,height:8,background:"var(--red)",marginRight:4}}/>Gastos</span>
+      </div>
+      <div style={{overflowX:"auto"}}>
+      <table style={{width:"100%",borderCollapse:"collapse",fontSize:".78rem"}}>
+        <thead><tr style={{textAlign:"right",color:"var(--muted)",fontFamily:"var(--mono)",fontSize:".62rem",textTransform:"uppercase"}}>
+          <th style={{textAlign:"left",padding:".3rem 0"}}>Mes</th><th>Ingresos</th><th>Gastos</th><th>Balance</th><th>Gastos vs mes ant.</th></tr></thead>
+        <tbody>
+          {[...last6].reverse().map(k=>{
+            const idx=months.indexOf(k); const prev=idx>0?byMonth[months[idx-1]].e:null;
+            const ch = prev&&prev>0 ? ((byMonth[k].e-prev)/prev)*100 : null;
+            const bal = byMonth[k].i-byMonth[k].e;
+            return(
+              <tr key={k} style={{textAlign:"right",borderTop:"1px solid var(--line)"}}>
+                <td style={{textAlign:"left",padding:".5rem 0",textTransform:"capitalize"}}>{monthLong(k)}</td>
+                <td style={{color:"var(--green)"}}>{fmt(byMonth[k].i)}</td>
+                <td style={{color:"var(--red)"}}>{fmt(byMonth[k].e)}</td>
+                <td>{bal<0?"-":""}{fmt(bal)}</td>
+                <td style={{color:"var(--muted)"}}>{ch===null?"—":`${ch>0?"+":""}${ch.toFixed(0)}%`}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </>);
+}
+
 // ── MAIN APP ──────────────────────────────────────────────────────
 export default function App() {
   const [tab,      setTab]      = useState("dashboard");
-  const [isPro,    setIsPro]    = useState(()=>load("fivvy_pro",false));
+  const [isPro,    setIsPro]    = useState(()=>!!load("fivvy_license",null) && load("fivvy_pro",false));
   const [txs,      setTxs]      = useState(()=>load("fivvy_txs",SEED_TXS));
   const [accounts, setAccounts] = useState(()=>load("fivvy_accounts",DEFAULT_ACCOUNTS));
   const [goals,    setGoals]    = useState(()=>load("fivvy_goals",SEED_GOALS));
@@ -516,6 +668,18 @@ export default function App() {
 
   useEffect(()=>{save("fivvy_txs",txs);},[txs]);
   useEffect(()=>{save("fivvy_pro",isPro);},[isPro]);
+  // Revalida la licencia cada 24 h; solo se quita Pro si Gumroad confirma que ya no es válida
+  useEffect(()=>{
+    const lic = load("fivvy_license",null);
+    if(!lic) return;
+    if(Date.now()-(lic.checkedAt||0) < 24*3600*1000) return;
+    fetch("/api/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({license_key:lic.key})})
+      .then(r=>r.json())
+      .then(d=>{
+        if(d.valid){ save("fivvy_license",{key:lic.key,checkedAt:Date.now()}); setIsPro(true); }
+        else if(d.definitive){ try{localStorage.removeItem("fivvy_license");}catch(e){} setIsPro(false); }
+      }).catch(()=>{});
+  },[]);
   useEffect(()=>{save("fivvy_nextid",nextId);},[nextId]);
   useEffect(()=>{save("fivvy_accounts",accounts);},[accounts]);
   useEffect(()=>{save("fivvy_goals",goals);},[goals]);
@@ -571,6 +735,7 @@ export default function App() {
     {id:"budget",      label:"Presupuesto"},
     {id:"goals",       label:"Metas",   pro:true},
     {id:"debts",       label:"Deudas",  pro:true},
+    {id:"reports",     label:"Reportes", pro:true},
   ];
 
   return (
@@ -650,6 +815,9 @@ export default function App() {
             <input className="search-inp" placeholder="🔍 Buscar movimientos..." value={search} onChange={e=>setSearch(e.target.value)}/>
             <button className="filter-btn" onClick={()=>exportExcel(filteredTxs,accounts)} title="Exportar Excel">
               ⬇ Excel
+            </button>
+            <button className="filter-btn" onClick={()=>isPro?exportPDF(filteredTxs,accounts):setModal("upgrade")} title="Exportar PDF">
+              ⬇ PDF{!isPro?" 🔒":""}
             </button>
           </div>
 
@@ -784,6 +952,9 @@ export default function App() {
             );
           })}
         </>}
+
+        {/* ── REPORTES ── */}
+        {tab==="reports"&&isPro&&<ReportsView txs={txs}/>}
 
         {/* ── DEUDAS ── */}
         {tab==="debts"&&isPro&&<>
