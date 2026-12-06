@@ -218,10 +218,16 @@ const MESES = {ene:0,jan:0,feb:1,mar:2,abr:3,apr:3,may:4,jun:5,jul:6,ago:7,aug:7
 // Fecha ISO (AAAA-MM-DD) de un movimiento; los antiguos solo tienen "05 dic" y se asume el año actual
 const txISO = t => {
   if(t.iso) return t.iso;
-  const m = String(t.date||"").trim().toLowerCase().match(/^(\d{1,2})\s+([a-záéíóú]{3})/);
+  const m = String(t.date||"").trim().toLowerCase().match(/^(\d{1,2})[\s\-.\/]*([a-záéíóú]{3})/);
   if(!m || MESES[m[2]]===undefined) return "";
   const y = new Date().getFullYear();
   return `${y}-${String(MESES[m[2]]+1).padStart(2,"0")}-${m[1].padStart(2,"0")}`;
+};
+// Fecha para mostrar, con año: "05 dic 2026"
+const showDate = t => {
+  const iso = txISO(t);
+  if(!iso) return t.date;
+  return new Date(iso+"T12:00:00").toLocaleDateString("es-EC",{day:"2-digit",month:"short",year:"numeric"}).replace(/[.,]/g,"").replace(/\s+de\s+/g," ");
 };
 const todayISO = () => new Date().toISOString().split("T")[0];
 const fmtDate  = iso => new Date(iso+"T12:00:00").toLocaleDateString("es-EC",{day:"2-digit",month:"short"});
@@ -233,7 +239,7 @@ const load = (k,d) => { try{const v=localStorage.getItem(k);return v!==null?JSON
 function exportExcel(txs, accounts) {
   const header = ["Fecha","Descripción","Categoría","Cuenta","Tipo","Monto"];
   const rows = txs.map(t => [
-    t.date,
+    txISO(t) || t.date,
     t.name,
     t.cat,
     accounts.find(a=>a.id===t.accountId)?.name ?? "General",
@@ -307,7 +313,7 @@ function TxRow({ t, showDel, onDel, accName }) {
       <div className="dot" style={{background:catColor(t.cat)}}/>
       <div className="tx-body">
         <div className="tx-name">{t.name}</div>
-        <div className="tx-meta">{t.cat} · {t.date}{accName ? ` · ${accName}` : ""}{t.goalName ? ` · 🎯 ${t.goalName}` : ""}{t.debtName ? ` · 💳 ${t.debtName}` : ""}</div>
+        <div className="tx-meta">{t.cat} · {showDate(t)}{accName ? ` · ${accName}` : ""}{t.goalName ? ` · 🎯 ${t.goalName}` : ""}{t.debtName ? ` · 💳 ${t.debtName}` : ""}</div>
       </div>
       <div className="tx-amt" style={{color:t.type==="i"?"var(--green)":"var(--red)"}}>
         {t.type==="i"?"+":"-"}{fmt(t.amount)}
@@ -582,7 +588,7 @@ function exportPDF(txs, accounts) {
   const inc = txs.filter(t=>t.type==="i").reduce((s,t)=>s+Math.abs(t.amount),0);
   const exp = txs.filter(t=>t.type==="e").reduce((s,t)=>s+Math.abs(t.amount),0);
   const rows = [...txs].sort((a,b)=>txISO(b).localeCompare(txISO(a))).map(t=>`
-    <tr><td>${esc(t.date)}</td><td>${esc(t.name)}</td><td>${esc(t.cat)}</td>
+    <tr><td>${esc(showDate(t))}</td><td>${esc(t.name)}</td><td>${esc(t.cat)}</td>
     <td>${esc(accounts.find(a=>a.id===t.accountId)?.name ?? "General")}</td>
     <td style="text-align:right;color:${t.type==="i"?"#1a7a4a":"#c0392b"}">${t.type==="i"?"+":"-"}${fmt(t.amount)}</td></tr>`).join("");
   const w = window.open("","_blank");
