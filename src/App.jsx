@@ -179,7 +179,7 @@ body{background:var(--paper);color:var(--ink);font-family:var(--font);min-height
 const CATS = {
   Comida:"#c0392b", Transporte:"#2980b9", Ocio:"#8e44ad",
   Salud:"#27ae60", Servicios:"#d35400", Ropa:"#16a085",
-  Ahorro:"#b8860b", Otro:"#7f8c8d"
+  Ahorro:"#b8860b", Deudas:"#6c3483", Otro:"#7f8c8d"
 };
 const INCOME_CATS = {
   Salario:"#1a7a4a", Freelance:"#2e9e6b", Ventas:"#17a589",
@@ -249,7 +249,7 @@ function exportExcel(txs, accounts) {
 }
 
 // ── ADD FORM ──────────────────────────────────────────────────────
-function AddForm({ form, setForm, onAdd, accounts, goals=[], isPro=false }) {
+function AddForm({ form, setForm, onAdd, accounts, goals=[], debts=[], isPro=false }) {
   return (
     <div className="form-card">
       <div className="form-lbl">Agregar movimiento</div>
@@ -281,6 +281,16 @@ function AddForm({ form, setForm, onAdd, accounts, goals=[], isPro=false }) {
               {isPro?"Crea una meta en la pestaña Metas para asignarle tus ahorros.":"Con el Plan Pro puedes asignar tus ahorros a una meta."}
             </div>
       )}
+      {form.type==="e"&&form.cat==="Deudas"&&(
+        debts.length>0
+          ? <select className="inp" style={{marginBottom:".6rem"}} value={form.debtId||""} onChange={e=>setForm(f=>({...f,debtId:e.target.value}))}>
+              <option value="">💳 ¿A qué deuda va este pago? (opcional)</option>
+              {debts.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+          : <div style={{fontSize:".72rem",color:"var(--muted)",marginBottom:".6rem",lineHeight:1.5}}>
+              {isPro?"Registra una deuda en la pestaña Deudas para asignarle tus pagos.":"Con el Plan Pro puedes asignar tus pagos a una deuda."}
+            </div>
+      )}
       <div className="seg">
         <button className={form.type==="e"?"exp":""} onClick={()=>setForm(f=>({...f,type:"e",cat:catsFor("e").includes(f.cat)?f.cat:"Comida"}))}>Gasto</button>
         <button className={form.type==="i"?"inc":""} onClick={()=>setForm(f=>({...f,type:"i",cat:catsFor("i").includes(f.cat)?f.cat:"Salario"}))}>Ingreso</button>
@@ -297,7 +307,7 @@ function TxRow({ t, showDel, onDel, accName }) {
       <div className="dot" style={{background:catColor(t.cat)}}/>
       <div className="tx-body">
         <div className="tx-name">{t.name}</div>
-        <div className="tx-meta">{t.cat} · {t.date}{accName ? ` · ${accName}` : ""}{t.goalName ? ` · 🎯 ${t.goalName}` : ""}</div>
+        <div className="tx-meta">{t.cat} · {t.date}{accName ? ` · ${accName}` : ""}{t.goalName ? ` · 🎯 ${t.goalName}` : ""}{t.debtName ? ` · 💳 ${t.debtName}` : ""}</div>
       </div>
       <div className="tx-amt" style={{color:t.type==="i"?"var(--green)":"var(--red)"}}>
         {t.type==="i"?"+":"-"}{fmt(t.amount)}
@@ -713,7 +723,7 @@ export default function App() {
   const [filterType,setFilterType]=useState("todos");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo,   setDateTo]   = useState("");
-  const [form, setForm] = useState({name:"",amount:"",cat:"Comida",type:"e",date:todayISO(),accountId:accounts[0]?.id??"a1",goalId:""});
+  const [form, setForm] = useState({name:"",amount:"",cat:"Comida",type:"e",date:todayISO(),accountId:accounts[0]?.id??"a1",goalId:"",debtId:""});
 
   useEffect(()=>{save("fivvy_txs",txs);},[txs]);
   useEffect(()=>{save("fivvy_pro",isPro);},[isPro]);
@@ -764,14 +774,24 @@ export default function App() {
         setGoals(p=>p.map(x=>x.id===g.id?{...x,saved:x.saved+goalAmt}:x));
       }
     }
-    setTxs(p=>[{id:nextId,name:form.name,cat:form.cat,amount,date,iso,type:form.type,accountId:form.accountId,...(goalId?{goalId,goalName,goalAmt}:{})},...p]);
+    let debtId, debtName, debtAmt;
+    if(isPro && form.type==="e" && form.cat==="Deudas" && form.debtId){
+      const d = debts.find(x=>x.id===form.debtId);
+      if(d){
+        debtAmt = Math.abs(amount);
+        debtId = d.id; debtName = d.name;
+        setDebts(p=>p.map(x=>x.id===d.id?{...x,paid:x.paid+debtAmt}:x));
+      }
+    }
+    setTxs(p=>[{id:nextId,name:form.name,cat:form.cat,amount,date,iso,type:form.type,accountId:form.accountId,...(goalId?{goalId,goalName,goalAmt}:{}),...(debtId?{debtId,debtName,debtAmt}:{})},...p]);
     setNextId(n=>n+1);
-    setForm(f=>({...f,name:"",amount:"",date:todayISO(),goalId:""}));
-  },[form,nextId,goals,isPro]);
+    setForm(f=>({...f,name:"",amount:"",date:todayISO(),goalId:"",debtId:""}));
+  },[form,nextId,goals,debts,isPro]);
 
   const delTx = id => {
     const t = txs.find(x=>x.id===id);
     if(t && t.goalId && t.goalAmt) setGoals(p=>p.map(g=>g.id===t.goalId?{...g,saved:Math.max(0,g.saved-t.goalAmt)}:g));
+    if(t && t.debtId && t.debtAmt) setDebts(p=>p.map(d=>d.id===t.debtId?{...d,paid:Math.max(0,d.paid-t.debtAmt)}:d));
     setTxs(p=>p.filter(x=>x.id!==id));
   };
 
@@ -782,7 +802,7 @@ export default function App() {
   }));
   const budgetCatsFree = Object.keys(CATS).filter(c=>c!=="Ahorro"&&budgetLimits[c]===undefined);
 
-  const totalDebt = debts.reduce((s,d)=>s+(d.total-d.paid),0);
+  const totalDebt = debts.reduce((s,d)=>s+Math.max(0,d.total-d.paid),0);
   const monthlyDebt = debts.reduce((s,d)=>s+d.monthly,0);
 
   const Paywall = ({title,desc,features}) => (
@@ -861,7 +881,7 @@ export default function App() {
             </div>
           </div>
 
-          <AddForm form={form} setForm={setForm} onAdd={addTx} accounts={accounts} goals={isPro?goals:[]} isPro={isPro}/>
+          <AddForm form={form} setForm={setForm} onAdd={addTx} accounts={accounts} goals={isPro?goals:[]} debts={isPro?debts:[]} isPro={isPro}/>
 
           <div className="sec-lbl">Recientes</div>
           <div className="tx-list">
@@ -874,7 +894,7 @@ export default function App() {
 
         {/* ── MOVIMIENTOS ── */}
         {tab==="movements"&&<>
-          <AddForm form={form} setForm={setForm} onAdd={addTx} accounts={accounts} goals={isPro?goals:[]} isPro={isPro}/>
+          <AddForm form={form} setForm={setForm} onAdd={addTx} accounts={accounts} goals={isPro?goals:[]} debts={isPro?debts:[]} isPro={isPro}/>
 
           {/* Search */}
           <div className="search-bar">
@@ -1054,6 +1074,7 @@ export default function App() {
           {debts.length===0&&<div className="empty">sin deudas registradas</div>}
           {debts.map(d=>{
             const pending=d.total-d.paid;
+            const over=d.paid>d.total;
             const pct=Math.min((d.paid/d.total)*100,100);
             return(
               <div key={d.id} className="debt-card">
@@ -1063,18 +1084,18 @@ export default function App() {
                     <div className="debt-meta">{d.creditor}{d.rate>0?` · ${d.rate}% anual`:""}</div>
                   </div>
                   <div style={{display:"flex",alignItems:"center",gap:".5rem"}}>
-                    <div className="debt-amt">{fmt(pending)}</div>
+                    <div className="debt-amt" style={over?{color:"var(--green)"}:undefined}>{over?"Pagada ✅":fmt(pending)}</div>
                     <button className="del-btn" style={{opacity:.4}} onClick={()=>setDebts(p=>p.filter(x=>x.id!==d.id))}>✕</button>
                   </div>
                 </div>
                 <div className="track"><div className="fill" style={{width:`${pct}%`,background:d.color}}/></div>
                 <div className="debt-progress">
-                  <span>Pagado: {fmt(d.paid)} ({pct.toFixed(0)}%)</span>
+                  <span>Pagado: {fmt(d.paid)} ({((d.paid/d.total)*100).toFixed(0)}%){over?` · ${fmt(d.paid-d.total)} de más`:""}</span>
                   <span>Cuota: {fmt(d.monthly)}/mes</span>
                 </div>
                 <button className="goal-add-btn" style={{marginTop:".75rem"}} onClick={()=>{
                   const n=parseFloat(prompt("¿Cuánto pagaste?"));
-                  if(!isNaN(n)&&n>0) setDebts(p=>p.map(x=>x.id===d.id?{...x,paid:Math.min(x.paid+n,x.total)}:x));
+                  if(!isNaN(n)&&n>0) setDebts(p=>p.map(x=>x.id===d.id?{...x,paid:x.paid+n}:x));
                 }}>Registrar pago</button>
               </div>
             );
