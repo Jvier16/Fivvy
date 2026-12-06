@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 
 const CHECKOUT_URL = "https://fivvyapp.gumroad.com/l/fivvy-pro";
 
@@ -235,23 +235,151 @@ const fmtDate  = iso => new Date(iso+"T12:00:00").toLocaleDateString("es-EC",{da
 const save = (k,v) => { try{localStorage.setItem(k,JSON.stringify(v));}catch(e){} };
 const load = (k,d) => { try{const v=localStorage.getItem(k);return v!==null?JSON.parse(v):d;}catch(e){return d;} };
 
-// ── EXPORT EXCEL ──────────────────────────────────────────────────
+// ── XLSX (sin librerías): genera un .xlsx real con colores y formato ──
+const _crcT = (()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+const _crc = b => {let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=_crcT[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};
+const _xe = v => String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function _zip(files){
+  const enc=new TextEncoder(); const parts=[]; const central=[]; let offset=0;
+  const u16=n=>[n&255,(n>>8)&255], u32=n=>[n&255,(n>>8)&255,(n>>16)&255,(n>>>24)&255];
+  const d=new Date(); const dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&0xFFFF;
+  const dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xFFFF;
+  files.forEach(([name,text])=>{
+    const nb=enc.encode(name), data=enc.encode(text), crc=_crc(data);
+    const local=[0x50,0x4b,3,4,...u16(20),...u16(0x0800),...u16(0),...u16(dt),...u16(dd),...u32(crc),...u32(data.length),...u32(data.length),...u16(nb.length),...u16(0)];
+    parts.push(new Uint8Array(local),nb,data);
+    central.push([new Uint8Array([0x50,0x4b,1,2,...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(dt),...u16(dd),...u32(crc),...u32(data.length),...u32(data.length),...u16(nb.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset)]),nb]);
+    offset+=local.length+nb.length+data.length;
+  });
+  let csize=0; central.forEach(([h,n])=>{parts.push(h,n);csize+=h.length+n.length;});
+  parts.push(new Uint8Array([0x50,0x4b,5,6,...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(csize),...u32(offset),...u16(0)]));
+  return new Blob(parts,{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+function _colName(i){let s="";i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26);}return s;}
+// sheets: [{name, widths:[..], rows:[[cell|null,...]], merges:["A1:F1"]}], cell: {v, s:{b,color,fill,fmt,al,sz,border}}
+function buildXlsx(sheets){
+  const fonts=['<font><sz val="11"/><name val="Calibri"/></font>'], fills=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>'];
+  const borders=['<border><left/><right/><top/><bottom/><diagonal/></border>','<border><left style="thin"><color rgb="FFD9D6D0"/></left><right style="thin"><color rgb="FFD9D6D0"/></right><top style="thin"><color rgb="FFD9D6D0"/></top><bottom style="thin"><color rgb="FFD9D6D0"/></bottom><diagonal/></border>'];
+  const numFmts={money:[164,'"$"#,##0.00;[Red]-"$"#,##0.00'],date:[165,'dd/mm/yyyy'],pct:[9,null]};
+  const xfs=['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'], cache={};
+  const idx=(arr,x)=>{let i=arr.indexOf(x);if(i<0){arr.push(x);i=arr.length-1;}return i;};
+  const style=s=>{
+    if(!s) return 0; const key=JSON.stringify(s); if(cache[key]!==undefined) return cache[key];
+    const f=idx(fonts,`<font>${s.b?"<b/>":""}<sz val="${s.sz||11}"/>${s.color?`<color rgb="FF${s.color}"/>`:""}<name val="Calibri"/></font>`);
+    const fl=s.fill?idx(fills,`<fill><patternFill patternType="solid"><fgColor rgb="FF${s.fill}"/><bgColor indexed="64"/></patternFill></fill>`):0;
+    const b=s.border?1:0; const nf=s.fmt?numFmts[s.fmt][0]:0;
+    const al=`<alignment horizontal="${s.al||(s.fmt==="money"||s.fmt==="pct"?"right":"left")}" vertical="center"/>`;
+    xfs.push(`<xf numFmtId="${nf}" fontId="${f}" fillId="${fl}" borderId="${b}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">${al}</xf>`);
+    cache[key]=xfs.length-1; return cache[key];
+  };
+  const sheetXml=sh=>{
+    const rows=sh.rows.map((r,ri)=>{
+      const cells=r.map((c,ci)=>{
+        if(c===null||c===undefined) return "";
+        const ref=_colName(ci)+(ri+1), st=style(c.s), v=c.v;
+        if(typeof v==="number") return `<c r="${ref}" s="${st}"><v>${v}</v></c>`;
+        if(c.date){ const serial=Math.round((Date.UTC(+v.slice(0,4),+v.slice(5,7)-1,+v.slice(8,10))-Date.UTC(1899,11,30))/86400000); return `<c r="${ref}" s="${st}"><v>${serial}</v></c>`; }
+        return `<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${_xe(v)}</t></is></c>`;
+      }).join("");
+      const h=sh.heights&&sh.heights[ri]?` ht="${sh.heights[ri]}" customHeight="1"`:"";
+      return `<row r="${ri+1}"${h}>${cells}</row>`;
+    }).join("");
+    const cols=sh.widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("");
+    const merges=sh.merges&&sh.merges.length?`<mergeCells count="${sh.merges.length}">${sh.merges.map(m=>`<mergeCell ref="${m}"/>`).join("")}</mergeCells>`:"";
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView showGridLines="0" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="18"/><cols>${cols}</cols><sheetData>${rows}</sheetData>${merges}</worksheet>`;
+  };
+  const sheetXmls=sheets.map(sheetXml); // registra estilos antes de armar styles.xml
+  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="${_xe(numFmts.money[1])}"/><numFmt numFmtId="165" formatCode="${numFmts.date[1]}"/></numFmts><fonts count="${fonts.length}">${fonts.join("")}</fonts><fills count="${fills.length}">${fills.join("")}</fills><borders count="${borders.length}">${borders.join("")}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join("")}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const files=[
+    ["[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`],
+    ["_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ["xl/workbook.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${_xe(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("")}</sheets></workbook>`],
+    ["xl/_rels/workbook.xml.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ["xl/styles.xml",styles],
+    ...sheetXmls.map((x,i)=>[`xl/worksheets/sheet${i+1}.xml`,x]),
+  ];
+  return _zip(files);
+}
+function downloadBlob(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+
+// ── Hojas de Excel ────────────────────────────────────────────────
+const tint = (hex,p=.82) => { const n=parseInt(hex.replace("#",""),16); const m=c=>Math.round(c+(255-c)*p).toString(16).padStart(2,"0"); return (m(n>>16)+m((n>>8)&255)+m(n&255)).toUpperCase(); };
+const X_HEAD = {b:1,color:"FFFFFF",fill:"0F0F0F",al:"center",border:1};
+const X_GREEN = "1A7A4A", X_RED = "C0392B";
+const genDate = () => new Date().toLocaleDateString("es-EC",{day:"2-digit",month:"long",year:"numeric"});
+
+function movimientosSheet(txs, accounts) {
+  const inc = txs.filter(t=>t.type==="i").reduce((s,t)=>s+Math.abs(t.amount),0);
+  const exp = txs.filter(t=>t.type==="e").reduce((s,t)=>s+Math.abs(t.amount),0);
+  const rows = [
+    [{v:"fivvy. · Movimientos",s:{b:1,sz:16}}],
+    [{v:"Generado el "+genDate(),s:{color:"8A8680"}}],
+    [],
+    [{v:"Ingresos",s:{b:1,fill:tint(X_GREEN,.85),border:1}},{v:inc,s:{b:1,color:X_GREEN,fill:tint(X_GREEN,.85),fmt:"money",border:1}}],
+    [{v:"Gastos",s:{b:1,fill:tint(X_RED,.85),border:1}},{v:-exp,s:{b:1,color:X_RED,fill:tint(X_RED,.85),fmt:"money",border:1}}],
+    [{v:"Balance",s:{b:1,fill:"EEECEA",border:1}},{v:inc-exp,s:{b:1,color:inc-exp<0?X_RED:X_GREEN,fill:"EEECEA",fmt:"money",border:1}}],
+    [],
+    ["Fecha","Descripción","Categoría","Cuenta","Tipo","Monto"].map(h=>({v:h,s:X_HEAD})),
+  ];
+  [...txs].sort((a,b)=>txISO(b).localeCompare(txISO(a))).forEach(t=>{
+    const isInc = t.type==="i", iso = txISO(t), c = catColor(t.cat);
+    rows.push([
+      iso?{v:iso,date:1,s:{fmt:"date",border:1,al:"center"}}:{v:t.date||"",s:{border:1,al:"center"}},
+      {v:t.name,s:{border:1}},
+      {v:t.cat,s:{border:1,b:1,color:c.replace("#",""),fill:tint(c)}},
+      {v:accounts.find(a=>a.id===t.accountId)?.name ?? "General",s:{border:1}},
+      {v:isInc?"Ingreso":"Gasto",s:{border:1,al:"center",b:1,color:isInc?X_GREEN:X_RED,fill:tint(isInc?X_GREEN:X_RED,.88)}},
+      {v:isInc?Math.abs(t.amount):-Math.abs(t.amount),s:{border:1,fmt:"money",color:isInc?X_GREEN:X_RED}},
+    ]);
+  });
+  return {name:"Movimientos",widths:[14,32,16,16,12,16],rows,merges:["A1:F1"],heights:{0:28}};
+}
+
 function exportExcel(txs, accounts) {
-  const header = ["Fecha","Descripción","Categoría","Cuenta","Tipo","Monto"];
-  const rows = txs.map(t => [
-    txISO(t) || t.date,
-    t.name,
-    t.cat,
-    accounts.find(a=>a.id===t.accountId)?.name ?? "General",
-    t.type==="i"?"Ingreso":"Gasto",
-    t.type==="i"?t.amount:-Math.abs(t.amount)
+  downloadBlob(buildXlsx([movimientosSheet(txs,accounts)]),"fivvy-movimientos.xlsx");
+}
+
+function exportReportXLSX(byMonth, cur, monthLongFn, txs, accounts) {
+  const months = Object.keys(byMonth).sort();
+  const tot = byMonth[cur].e || 1;
+  const cap = t => t.charAt(0).toUpperCase()+t.slice(1);
+  const rows = [
+    [{v:"fivvy. · Reporte",s:{b:1,sz:16}}],
+    [{v:"Generado el "+genDate(),s:{color:"8A8680"}}],
+    [],
+    [{v:"Gastos por categoría · "+cap(monthLongFn(cur)),s:{b:1,sz:13}}],
+    ["Categoría","Monto","% del total"].map(h=>({v:h,s:X_HEAD})),
+  ];
+  Object.entries(byMonth[cur].cats).sort((a,b)=>b[1]-a[1]).forEach(([c,v])=>{
+    const col = catColor(c);
+    rows.push([
+      {v:c,s:{border:1,b:1,color:col.replace("#",""),fill:tint(col)}},
+      {v:v,s:{border:1,fmt:"money"}},
+      {v:v/tot,s:{border:1,fmt:"pct"}},
+    ]);
+  });
+  rows.push([
+    {v:"Total gastado",s:{b:1,fill:"EEECEA",border:1}},
+    {v:byMonth[cur].e,s:{b:1,fill:"EEECEA",border:1,fmt:"money"}},
+    {v:1,s:{b:1,fill:"EEECEA",border:1,fmt:"pct"}},
   ]);
-  const csv = [header,...rows].map(r=>r.map(c=>`"${c}"`).join(",")).join("\n");
-  const blob = new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
-  const url  = URL.createObjectURL(blob);
-  const a    = document.createElement("a");
-  a.href=url; a.download="fivvy-movimientos.csv"; a.click();
-  URL.revokeObjectURL(url);
+  rows.push([]);
+  rows.push([{v:"Comparativa mes a mes",s:{b:1,sz:13}}]);
+  rows.push(["Mes","Ingresos","Gastos","Balance","Gastos vs mes anterior"].map(h=>({v:h,s:X_HEAD})));
+  months.forEach((k,i)=>{
+    const prev = i>0?byMonth[months[i-1]].e:null;
+    const ch = prev&&prev>0 ? (byMonth[k].e-prev)/prev : null;
+    const bal = byMonth[k].i-byMonth[k].e;
+    rows.push([
+      {v:cap(monthLongFn(k)),s:{border:1,b:1}},
+      {v:byMonth[k].i,s:{border:1,fmt:"money",color:X_GREEN,fill:tint(X_GREEN,.88)}},
+      {v:byMonth[k].e,s:{border:1,fmt:"money",color:X_RED,fill:tint(X_RED,.88)}},
+      {v:bal,s:{border:1,fmt:"money",b:1,color:bal<0?X_RED:X_GREEN}},
+      ch===null?{v:"—",s:{border:1,al:"center",color:"8A8680"}}:{v:ch,s:{border:1,fmt:"pct",color:ch>0?X_RED:X_GREEN}},
+    ]);
+  });
+  const resumen = {name:"Resumen",widths:[28,18,18,18,24],rows,merges:["A1:E1"],heights:{0:28}};
+  downloadBlob(buildXlsx([resumen,movimientosSheet(txs,accounts)]),"fivvy-reporte.xlsx");
 }
 
 // ── ADD FORM ──────────────────────────────────────────────────────
@@ -582,6 +710,96 @@ function BudgetModal({ cats, editCat, initial, onClose, onSave, onDelete }) {
   );
 }
 
+// ── SINCRONIZACIÓN EN LA NUBE (Supabase, sin librerías) ───────────
+const SB_URL = "https://lpfljgvscfhxiripcspv.supabase.co";
+const SB_KEY = "sb_publishable_dPt4Quko6lsBlkhVD_BjPw_YFHJ4F31";
+const sbErr = d => {
+  const m = String((d&&(d.msg||d.message||d.error_description||d.error))||"").toLowerCase();
+  if(m.includes("invalid login")) return "Correo o contraseña incorrectos.";
+  if(m.includes("already")&&m.includes("regist")) return "Ese correo ya tiene cuenta. Inicia sesión.";
+  if(m.includes("password")) return "La contraseña debe tener al menos 6 caracteres.";
+  if(m.includes("email")) return "Escribe un correo válido.";
+  if(m.includes("rate")) return "Demasiados intentos. Espera unos minutos.";
+  return "No se pudo completar. Intenta de nuevo.";
+};
+async function sbAuth(path, body) {
+  const r = await fetch(`${SB_URL}/auth/v1/${path}`,{method:"POST",headers:{"Content-Type":"application/json",apikey:SB_KEY},body:JSON.stringify(body)});
+  const d = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(sbErr(d));
+  return d;
+}
+const toSession = d => d && d.access_token && d.user ? ({
+  access_token:d.access_token, refresh_token:d.refresh_token,
+  expires_at:d.expires_at || Math.floor(Date.now()/1000)+(d.expires_in||3600),
+  user:{id:d.user.id,email:d.user.email}
+}) : null;
+async function sbGet(sess) {
+  const r = await fetch(`${SB_URL}/rest/v1/user_data?select=data&user_id=eq.${sess.user.id}`,{headers:{apikey:SB_KEY,Authorization:"Bearer "+sess.access_token}});
+  if(!r.ok) throw new Error("get");
+  const rows = await r.json();
+  return rows[0] ? rows[0].data : null;
+}
+async function sbPut(sess, data) {
+  const r = await fetch(`${SB_URL}/rest/v1/user_data?on_conflict=user_id`,{method:"POST",
+    headers:{apikey:SB_KEY,Authorization:"Bearer "+sess.access_token,"Content-Type":"application/json",Prefer:"resolution=merge-duplicates,return=minimal"},
+    body:JSON.stringify({user_id:sess.user.id,data,updated_at:new Date().toISOString()})});
+  if(!r.ok) throw new Error("put");
+}
+
+// ── SYNC MODAL ────────────────────────────────────────────────────
+function SyncModal({ session, msg, choice, onAuth, onLogout, onSyncNow, onChoose, onClose }) {
+  const [mode,setMode]   = useState("login");
+  const [email,setEmail] = useState("");
+  const [pw,setPw]       = useState("");
+  const [err,setErr]     = useState("");
+  const [busy,setBusy]   = useState(false);
+  const submit = async () => {
+    if(!email.includes("@")||pw.length<6){setErr("Escribe un correo válido y una contraseña de al menos 6 caracteres.");return;}
+    setBusy(true);setErr("");
+    const e = await onAuth(mode,email.trim(),pw);
+    if(e) setErr(e);
+    setBusy(false);
+  };
+  return (
+    <div className="overlay" onClick={()=>!busy&&onClose()}>
+      <div className="modal" onClick={e=>e.stopPropagation()}>
+        <div style={{fontWeight:700,fontSize:"1.3rem",marginBottom:".4rem"}}>☁ Sincronización</div>
+        {choice ? <>
+          <div style={{fontSize:".85rem",lineHeight:1.6,marginBottom:"1rem"}}>
+            Tu cuenta ya tiene datos guardados en la nube. ¿Cuáles quieres conservar?
+          </div>
+          <button className="btn-main" onClick={()=>onChoose("remote")}>Usar los datos de mi cuenta</button>
+          <div style={{fontSize:".7rem",color:"var(--muted)",margin:".4rem 0 .9rem"}}>Reemplaza lo que hay en este dispositivo.</div>
+          <button className="btn-ghost" onClick={()=>onChoose("local")}>Subir los datos de este dispositivo</button>
+          <div style={{fontSize:".7rem",color:"var(--muted)",marginTop:".4rem"}}>Reemplaza lo que hay en la nube.</div>
+        </> : session ? <>
+          <div style={{fontSize:".85rem",lineHeight:1.6,marginBottom:".6rem"}}>Sesión iniciada como <strong>{session.user.email}</strong>.</div>
+          <div style={{fontSize:".78rem",color:"var(--muted)",lineHeight:1.6,marginBottom:"1rem"}}>
+            Tus movimientos, cuentas, metas, deudas y presupuestos se guardan en tu cuenta y se actualizan en todos tus dispositivos donde inicies sesión.
+          </div>
+          {msg&&<div style={{fontFamily:"var(--mono)",fontSize:".7rem",color:"var(--muted)",marginBottom:"1rem"}}>{msg}</div>}
+          <button className="btn-main" onClick={onSyncNow}>Sincronizar ahora</button>
+          <button className="btn-ghost" onClick={onLogout}>Cerrar sesión</button>
+        </> : <>
+          <div style={{fontSize:".82rem",color:"var(--muted)",lineHeight:1.6,marginBottom:"1rem"}}>
+            Crea una cuenta o inicia sesión para ver tus datos en el celular y en la computadora. Con la sincronización activa, tus datos se guardan en nuestros servidores seguros.
+          </div>
+          <div className="btoggle" style={{marginBottom:"1rem"}}>
+            <button className={mode==="login"?"on":""} onClick={()=>{setMode("login");setErr("");}}>Iniciar sesión</button>
+            <button className={mode==="signup"?"on":""} onClick={()=>{setMode("signup");setErr("");}}>Crear cuenta</button>
+          </div>
+          <input className="inp" type="email" placeholder="Correo" value={email} onChange={e=>setEmail(e.target.value)} style={{marginBottom:".6rem"}} autoCapitalize="off"/>
+          <input className="inp" type="password" placeholder="Contraseña (mínimo 6 caracteres)" value={pw} onChange={e=>setPw(e.target.value)}
+            onKeyDown={e=>e.key==="Enter"&&!busy&&submit()} style={{marginBottom:".6rem"}}/>
+          {err&&<div style={{color:"var(--red)",fontSize:".78rem",margin:".4rem 0",lineHeight:1.5}}>{err}</div>}
+          <button className="btn-main" style={{marginTop:".6rem"}} onClick={submit} disabled={busy}>{busy?"Un momento…":mode==="login"?"Iniciar sesión":"Crear cuenta"}</button>
+        </>}
+        <button className="btn-ghost" onClick={onClose}>Cerrar</button>
+      </div>
+    </div>
+  );
+}
+
 // ── PDF (ventana de impresión → "Guardar como PDF") ──────────────
 function exportPDF(txs, accounts) {
   const esc = v => String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -655,37 +873,11 @@ function exportReportPDF(byMonth, cur, last6, monthLongFn) {
   w.document.close();
 }
 
-// ── EXCEL (CSV) DEL REPORTE ───────────────────────────────────────
-function exportReportCSV(byMonth, cur, monthLongFn) {
-  const q = v => `"${String(v).replace(/"/g,'""')}"`;
-  const num = n => Number(n).toFixed(2);
-  const months = Object.keys(byMonth).sort();
-  const lines = [];
-  lines.push(["Gastos por categoría",monthLongFn(cur)].map(q).join(","));
-  lines.push(["Categoría","Monto","Porcentaje"].map(q).join(","));
-  const tot = byMonth[cur].e || 1;
-  Object.entries(byMonth[cur].cats).sort((a,b)=>b[1]-a[1]).forEach(([c,v])=>lines.push([q(c),num(v),q(((v/tot)*100).toFixed(0)+"%")].join(",")));
-  lines.push([q("Total gastado"),num(byMonth[cur].e),""].join(","));
-  lines.push("");
-  lines.push([q("Comparativa mes a mes")].join(","));
-  lines.push(["Mes","Ingresos","Gastos","Balance","Gastos vs mes anterior"].map(q).join(","));
-  months.forEach((k,i)=>{
-    const prev = i>0?byMonth[months[i-1]].e:null;
-    const ch = prev&&prev>0 ? (((byMonth[k].e-prev)/prev)*100).toFixed(0)+"%" : "";
-    lines.push([q(monthLongFn(k)),num(byMonth[k].i),num(byMonth[k].e),num(byMonth[k].i-byMonth[k].e),q(ch)].join(","));
-  });
-  const blob = new Blob(["\uFEFF"+lines.join("\n")],{type:"text/csv;charset=utf-8;"});
-  const url  = URL.createObjectURL(blob);
-  const a    = document.createElement("a");
-  a.href=url; a.download="fivvy-reporte.csv"; a.click();
-  URL.revokeObjectURL(url);
-}
-
 // ── REPORTES (Pro) ────────────────────────────────────────────────
 const monthLabel = k => { const [y,m]=k.split("-"); return new Date(+y,+m-1,1).toLocaleDateString("es-EC",{month:"short",year:"2-digit"}); };
 const monthLong  = k => { const [y,m]=k.split("-"); return new Date(+y,+m-1,1).toLocaleDateString("es-EC",{month:"long",year:"numeric"}); };
 
-function ReportsView({ txs }) {
+function ReportsView({ txs, accounts }) {
   const byMonth = useMemo(()=>{
     const m = {};
     txs.forEach(t=>{
@@ -711,7 +903,7 @@ function ReportsView({ txs }) {
   return (<>
     <div style={{display:"flex",gap:".6rem",marginBottom:"1.25rem"}}>
       <button className="btn-main" onClick={()=>exportReportPDF(byMonth,cur,last6,monthLong)}>⬇ Reporte en PDF</button>
-      <button className="btn-main" style={{background:"var(--green)"}} onClick={()=>exportReportCSV(byMonth,cur,monthLong)}>⬇ Reporte en Excel</button>
+      <button className="btn-main" style={{background:"var(--green)"}} onClick={()=>exportReportXLSX(byMonth,cur,monthLong,txs,accounts)}>⬇ Reporte en Excel</button>
     </div>
     <div className="sec-lbl" style={{marginBottom:"1rem"}}>
       Gastos por categoría
@@ -791,6 +983,15 @@ export default function App() {
   const [goals,    setGoals]    = useState(()=>load("fivvy_goals",SEED_GOALS));
   const [budgetLimits,setBudgetLimits] = useState(()=>load("fivvy_budgets",Object.fromEntries(BUDGETS.map(b=>[b.cat,b.limit]))));
   const [budgetEdit,setBudgetEdit] = useState("");
+  // ── sincronización ──
+  const [session,    setSession]    = useState(()=>load("fivvy_session",null));
+  const [syncMsg,    setSyncMsg]    = useState("");
+  const [syncChoice, setSyncChoice] = useState(null);
+  const [syncReady,  setSyncReady]  = useState(false);
+  const skipRef=useRef(false), firstRef=useRef(true), pushT=useRef(null);
+  const updatedRef=useRef(load("fivvy_updated",0));
+  const sessRef=useRef(session);
+  const dataRef=useRef({});
   const [debts,    setDebts]    = useState(()=>load("fivvy_debts",SEED_DEBTS));
   const [nextId,   setNextId]   = useState(()=>load("fivvy_nextid",7));
   const [modal,    setModal]    = useState(null);
@@ -820,6 +1021,86 @@ export default function App() {
   useEffect(()=>{save("fivvy_accounts",accounts);},[accounts]);
   useEffect(()=>{save("fivvy_goals",goals);},[goals]);
   useEffect(()=>{save("fivvy_budgets",budgetLimits);},[budgetLimits]);
+
+  dataRef.current = {txs,accounts,goals,debts,budgetLimits,nextId};
+  sessRef.current = session;
+  const hora = () => new Date().toLocaleTimeString("es-EC",{hour:"2-digit",minute:"2-digit"});
+
+  const doLogout = () => {
+    try{localStorage.removeItem("fivvy_session");localStorage.removeItem("fivvy_sync_user");}catch(e){}
+    sessRef.current=null; setSession(null); setSyncReady(false); setSyncChoice(null); setSyncMsg("");
+  };
+  const freshSession = async () => {
+    const s = sessRef.current; if(!s) return null;
+    if(s.expires_at*1000-Date.now()>60000) return s;
+    try{
+      const n = toSession(await sbAuth("token?grant_type=refresh_token",{refresh_token:s.refresh_token}));
+      if(!n) throw new Error("x");
+      sessRef.current=n; setSession(n); save("fivvy_session",n); return n;
+    }catch(e){ doLogout(); setSyncMsg("Tu sesión venció. Inicia sesión de nuevo."); return null; }
+  };
+  const pushNow = async () => {
+    const s = await freshSession(); if(!s) return;
+    try{ await sbPut(s,{...dataRef.current,updatedAt:updatedRef.current}); setSyncMsg("Sincronizado · "+hora()); }
+    catch(e){ setSyncMsg("No se pudo sincronizar. Se reintentará con el próximo cambio."); }
+  };
+  const applyRemote = d => {
+    skipRef.current=true; setTimeout(()=>{skipRef.current=false;},1500);
+    if(d.txs) setTxs(d.txs);
+    if(d.accounts) setAccounts(d.accounts);
+    if(d.goals) setGoals(d.goals);
+    if(d.debts) setDebts(d.debts);
+    if(d.budgetLimits) setBudgetLimits(d.budgetLimits);
+    if(d.nextId) setNextId(d.nextId);
+    updatedRef.current = d.updatedAt || Date.now(); save("fivvy_updated",updatedRef.current);
+  };
+  const runSync = async () => {
+    const s = await freshSession(); if(!s) return;
+    try{
+      setSyncMsg("Sincronizando…");
+      const remote = await sbGet(s);
+      const linked = load("fivvy_sync_user",null)===s.user.id;
+      if(!remote){
+        if(!updatedRef.current){ updatedRef.current=Date.now(); save("fivvy_updated",updatedRef.current); }
+        await sbPut(s,{...dataRef.current,updatedAt:updatedRef.current});
+        save("fivvy_sync_user",s.user.id); setSyncReady(true); setSyncMsg("Sincronizado · "+hora()); return;
+      }
+      if(!linked){ setSyncChoice(remote); setSyncMsg(""); return; }
+      if((remote.updatedAt||0)>updatedRef.current) applyRemote(remote);
+      else if(updatedRef.current>(remote.updatedAt||0)) await sbPut(s,{...dataRef.current,updatedAt:updatedRef.current});
+      setSyncReady(true); setSyncMsg("Sincronizado · "+hora());
+    }catch(e){ setSyncMsg("No se pudo conectar con la nube."); }
+  };
+  const onAuth = async (mode,email,password) => {
+    try{
+      const d = await sbAuth(mode==="signup"?"signup":"token?grant_type=password",{email,password});
+      const n = toSession(d);
+      if(!n) return "Revisa tu correo para confirmar la cuenta y luego inicia sesión.";
+      save("fivvy_session",n); sessRef.current=n; setSession(n); return null;
+    }catch(e){ return e.message; }
+  };
+  const chooseSync = async which => {
+    const s = await freshSession(); if(!s) return;
+    if(which==="remote") applyRemote(syncChoice);
+    else { updatedRef.current=Date.now(); save("fivvy_updated",updatedRef.current); try{await sbPut(s,{...dataRef.current,updatedAt:updatedRef.current});}catch(e){} }
+    save("fivvy_sync_user",s.user.id); setSyncChoice(null); setSyncReady(true); setSyncMsg("Sincronizado · "+hora());
+  };
+  // al abrir la app o iniciar sesión (solo Pro)
+  useEffect(()=>{ if(isPro&&session) runSync(); /* eslint-disable-next-line */ },[isPro,session&&session.user.id]);
+  // al volver a la app desde otra pestaña/app
+  useEffect(()=>{
+    const f=()=>{ if(document.visibilityState==="visible"&&isPro&&sessRef.current&&syncReady) runSync(); };
+    document.addEventListener("visibilitychange",f); return ()=>document.removeEventListener("visibilitychange",f);
+    // eslint-disable-next-line
+  },[isPro,syncReady]);
+  // cada cambio local marca la hora y se sube
+  useEffect(()=>{
+    if(firstRef.current){firstRef.current=false;return;}
+    if(skipRef.current){skipRef.current=false;return;}
+    updatedRef.current=Date.now(); save("fivvy_updated",updatedRef.current);
+    if(isPro&&sessRef.current&&syncReady){ clearTimeout(pushT.current); pushT.current=setTimeout(pushNow,1500); }
+    // eslint-disable-next-line
+  },[txs,accounts,goals,debts,budgetLimits,nextId]);
   useEffect(()=>{save("fivvy_debts",debts);},[debts]);
 
   const accName = id => accounts.find(a=>a.id===id)?.name ?? "";
@@ -912,6 +1193,7 @@ export default function App() {
           <div style={{display:"flex",gap:".6rem",alignItems:"center"}}>
             <span className={`badge ${isPro?"pro":""}`}>{isPro?"Pro ★":"Free"}</span>
             {!isPro&&<button className="btn-upgrade" onClick={()=>setModal("upgrade")}>Mejorar</button>}
+            {isPro&&<button className="btn-upgrade" style={{background:"none",color:"var(--ink)",border:"1px solid var(--line)"}} onClick={()=>setModal("sync")}>{session&&syncReady?"☁ ✓":"☁ Nube"}</button>}
           </div>
         </header>
 
@@ -1127,7 +1409,7 @@ export default function App() {
         </>}
 
         {/* ── REPORTES ── */}
-        {tab==="reports"&&isPro&&<ReportsView txs={txs}/>}
+        {tab==="reports"&&isPro&&<ReportsView txs={txs} accounts={accounts}/>}
 
         {/* ── DEUDAS ── */}
         {tab==="debts"&&isPro&&<>
@@ -1200,6 +1482,7 @@ export default function App() {
 
       {/* MODALS */}
       {modal==="upgrade"&&<UpgradeModal onClose={()=>setModal(null)} onSuccess={()=>{setIsPro(true);setModal(null);}}/>}
+      {modal==="sync"&&<SyncModal session={session} msg={syncMsg} choice={syncChoice} onAuth={onAuth} onLogout={doLogout} onSyncNow={runSync} onChoose={chooseSync} onClose={()=>setModal(null)}/>}
       {modal==="budget"&&<BudgetModal cats={budgetEdit?[budgetEdit]:budgetCatsFree} editCat={budgetEdit} initial={budgetEdit?budgetLimits[budgetEdit]:0}
         onClose={()=>setModal(null)}
         onSave={(c,l)=>setBudgetLimits(p=>({...p,[c]:l}))}
