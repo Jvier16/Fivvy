@@ -544,6 +544,28 @@ function AccountModal({ onClose, onSave }) {
   );
 }
 
+// ── BUDGET MODAL ──────────────────────────────────────────────────
+function BudgetModal({ cats, editCat, initial, onClose, onSave, onDelete }) {
+  const [cat,   setCat]   = useState(editCat || cats[0] || "");
+  const [limit, setLimit] = useState(initial ? String(initial) : "");
+  const n = parseFloat(limit);
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="modal" onClick={e=>e.stopPropagation()}>
+        <div style={{fontWeight:700,fontSize:"1.3rem",marginBottom:"1.25rem"}}>{editCat?`Presupuesto: ${editCat}`:"Nuevo presupuesto"}</div>
+        {!editCat&&<select className="inp" value={cat} onChange={e=>setCat(e.target.value)} style={{marginBottom:".75rem"}}>
+          {cats.map(c=><option key={c}>{c}</option>)}
+        </select>}
+        <input className="inp" type="number" inputMode="decimal" placeholder="Límite mensual (USD)" value={limit}
+          onChange={e=>setLimit(e.target.value)} style={{marginBottom:"1.25rem"}}/>
+        <button className="btn-main" disabled={!cat||isNaN(n)||n<=0} onClick={()=>{onSave(cat,n);onClose();}}>Guardar</button>
+        {editCat&&<button className="btn-ghost" style={{color:"var(--red)"}} onClick={()=>{onDelete(editCat);onClose();}}>Eliminar presupuesto</button>}
+        <button className="btn-ghost" onClick={onClose}>Cancelar</button>
+      </div>
+    </div>
+  );
+}
+
 // ── PDF (ventana de impresión → "Guardar como PDF") ──────────────
 function exportPDF(txs, accounts) {
   const esc = v => String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -680,6 +702,8 @@ export default function App() {
   const [txs,      setTxs]      = useState(()=>load("fivvy_txs",SEED_TXS));
   const [accounts, setAccounts] = useState(()=>load("fivvy_accounts",DEFAULT_ACCOUNTS));
   const [goals,    setGoals]    = useState(()=>load("fivvy_goals",SEED_GOALS));
+  const [budgetLimits,setBudgetLimits] = useState(()=>load("fivvy_budgets",Object.fromEntries(BUDGETS.map(b=>[b.cat,b.limit]))));
+  const [budgetEdit,setBudgetEdit] = useState("");
   const [debts,    setDebts]    = useState(()=>load("fivvy_debts",SEED_DEBTS));
   const [nextId,   setNextId]   = useState(()=>load("fivvy_nextid",7));
   const [modal,    setModal]    = useState(null);
@@ -708,6 +732,7 @@ export default function App() {
   useEffect(()=>{save("fivvy_nextid",nextId);},[nextId]);
   useEffect(()=>{save("fivvy_accounts",accounts);},[accounts]);
   useEffect(()=>{save("fivvy_goals",goals);},[goals]);
+  useEffect(()=>{save("fivvy_budgets",budgetLimits);},[budgetLimits]);
   useEffect(()=>{save("fivvy_debts",debts);},[debts]);
 
   const accName = id => accounts.find(a=>a.id===id)?.name ?? "";
@@ -750,10 +775,12 @@ export default function App() {
     setTxs(p=>p.filter(x=>x.id!==id));
   };
 
-  const budgets = BUDGETS.map(b=>({
-    ...b,
-    spent:txs.filter(t=>t.cat===b.cat&&t.type==="e").reduce((s,t)=>s+Math.abs(t.amount),0)
+  const monthNow = todayISO().slice(0,7);
+  const budgets = Object.entries(budgetLimits).map(([cat,limit])=>({
+    cat, limit,
+    spent:txs.filter(t=>t.cat===cat&&t.type==="e"&&txISO(t).slice(0,7)===monthNow).reduce((s,t)=>s+Math.abs(t.amount),0)
   }));
+  const budgetCatsFree = Object.keys(CATS).filter(c=>c!=="Ahorro"&&budgetLimits[c]===undefined);
 
   const totalDebt = debts.reduce((s,d)=>s+(d.total-d.paid),0);
   const monthlyDebt = debts.reduce((s,d)=>s+d.monthly,0);
@@ -938,7 +965,15 @@ export default function App() {
 
         {/* ── PRESUPUESTO ── */}
         {tab==="budget"&&<>
-          <div className="sec-lbl" style={{marginBottom:"1.25rem"}}>Presupuesto · este mes</div>
+          <div className="sec-lbl" style={{marginBottom:"1.25rem"}}>
+            Presupuesto · este mes
+            {budgetCatsFree.length>0&&<button className="filter-btn" onClick={()=>{setBudgetEdit("");setModal("budget");}}>+ Nuevo</button>}
+          </div>
+          {budgets.length===0&&<div className="empty">aún no tienes presupuestos<br/>toca “+ Nuevo” para crear el primero</div>}
+          {budgets.length>0&&<div style={{display:"flex",justifyContent:"space-between",fontFamily:"var(--mono)",fontSize:".72rem",color:"var(--muted)",marginBottom:"1rem"}}>
+            <span>Presupuestado {fmt(budgets.reduce((s,b)=>s+b.limit,0))}</span>
+            <span>Gastado {fmt(budgets.reduce((s,b)=>s+b.spent,0))}</span>
+          </div>}
           <div className="bud-list">
             {budgets.map(b=>{
               const pct=Math.min((b.spent/b.limit)*100,100);
@@ -947,10 +982,12 @@ export default function App() {
                 <div key={b.cat} className="bud">
                   <div className="bud-head">
                     <div className="bud-cat">{b.cat}</div>
-                    <div className="bud-nums">{fmt(b.spent)} / {fmt(b.limit)}</div>
+                    <div className="bud-nums">{fmt(b.spent)} / {fmt(b.limit)}
+                      <button className="del-btn" style={{opacity:.6,marginLeft:".4rem"}} title="Editar" onClick={()=>{setBudgetEdit(b.cat);setModal("budget");}}>✎</button>
+                    </div>
                   </div>
                   <div className="track"><div className="fill" style={{width:`${pct}%`,background:color}}/></div>
-                  <div className="bud-pct" style={{color}}>{pct.toFixed(0)}%{pct>90?" · límite alcanzado":""}</div>
+                  <div className="bud-pct" style={{color}}>{((b.spent/b.limit)*100).toFixed(0)}%{b.spent>b.limit?" · te pasaste del límite":pct>90?" · cerca del límite":""}</div>
                 </div>
               );
             })}
@@ -1065,6 +1102,10 @@ export default function App() {
 
       {/* MODALS */}
       {modal==="upgrade"&&<UpgradeModal onClose={()=>setModal(null)} onSuccess={()=>{setIsPro(true);setModal(null);}}/>}
+      {modal==="budget"&&<BudgetModal cats={budgetEdit?[budgetEdit]:budgetCatsFree} editCat={budgetEdit} initial={budgetEdit?budgetLimits[budgetEdit]:0}
+        onClose={()=>setModal(null)}
+        onSave={(c,l)=>setBudgetLimits(p=>({...p,[c]:l}))}
+        onDelete={c=>setBudgetLimits(p=>{const n={...p};delete n[c];return n;})}/>}
       {modal==="addGoal"&&<GoalModal onClose={()=>setModal(null)} onSave={g=>setGoals(p=>[...p,g])}/>}
       {modal==="addDebt"&&<DebtModal onClose={()=>setModal(null)} onSave={d=>setDebts(p=>[...p,d])}/>}
       {modal==="addAccount"&&<AccountModal onClose={()=>setModal(null)} onSave={a=>setAccounts(p=>[...p,a])}/>}
