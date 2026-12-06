@@ -747,12 +747,20 @@ async function sbPut(sess, data) {
 }
 
 // ── SYNC MODAL ────────────────────────────────────────────────────
-function SyncModal({ session, msg, choice, onAuth, onLogout, onSyncNow, onChoose, onClose }) {
+function SyncModal({ session, msg, choice, onAuth, onRecover, onLogout, onSyncNow, onChoose, onClose }) {
   const [mode,setMode]   = useState("login");
   const [email,setEmail] = useState("");
   const [pw,setPw]       = useState("");
   const [err,setErr]     = useState("");
   const [busy,setBusy]   = useState(false);
+  const [info,setInfo]   = useState("");
+  const sendRecover = async () => {
+    if(!email.includes("@")){setErr("Escribe tu correo.");return;}
+    setBusy(true);setErr("");setInfo("");
+    const e = await onRecover(email.trim());
+    if(e) setErr(e); else setInfo("Te enviamos un enlace a tu correo. Ábrelo desde este mismo dispositivo para crear una contraseña nueva. Revisa también spam.");
+    setBusy(false);
+  };
   const submit = async () => {
     if(!email.includes("@")||pw.length<6){setErr("Escribe un correo válido y una contraseña de al menos 6 caracteres.");return;}
     setBusy(true);setErr("");
@@ -780,6 +788,15 @@ function SyncModal({ session, msg, choice, onAuth, onLogout, onSyncNow, onChoose
           {msg&&<div style={{fontFamily:"var(--mono)",fontSize:".7rem",color:"var(--muted)",marginBottom:"1rem"}}>{msg}</div>}
           <button className="btn-main" onClick={onSyncNow}>Sincronizar ahora</button>
           <button className="btn-ghost" onClick={onLogout}>Cerrar sesión</button>
+        </> : mode==="forgot" ? <>
+          <div style={{fontSize:".82rem",color:"var(--muted)",lineHeight:1.6,marginBottom:"1rem"}}>
+            Escribe el correo de tu cuenta y te enviaremos un enlace para crear una contraseña nueva.
+          </div>
+          <input className="inp" type="email" placeholder="Correo" value={email} onChange={e=>setEmail(e.target.value)} style={{marginBottom:".6rem"}} autoCapitalize="off"/>
+          {err&&<div style={{color:"var(--red)",fontSize:".78rem",margin:".4rem 0",lineHeight:1.5}}>{err}</div>}
+          {info&&<div style={{color:"var(--green)",fontSize:".78rem",margin:".4rem 0",lineHeight:1.5}}>{info}</div>}
+          <button className="btn-main" style={{marginTop:".6rem"}} onClick={sendRecover} disabled={busy}>{busy?"Enviando…":"Enviar enlace"}</button>
+          <button className="btn-ghost" onClick={()=>{setMode("login");setErr("");setInfo("");}}>← Volver</button>
         </> : <>
           <div style={{fontSize:".82rem",color:"var(--muted)",lineHeight:1.6,marginBottom:"1rem"}}>
             Crea una cuenta o inicia sesión para ver tus datos en el celular y en la computadora. Con la sincronización activa, tus datos se guardan en nuestros servidores seguros.
@@ -793,8 +810,50 @@ function SyncModal({ session, msg, choice, onAuth, onLogout, onSyncNow, onChoose
             onKeyDown={e=>e.key==="Enter"&&!busy&&submit()} style={{marginBottom:".6rem"}}/>
           {err&&<div style={{color:"var(--red)",fontSize:".78rem",margin:".4rem 0",lineHeight:1.5}}>{err}</div>}
           <button className="btn-main" style={{marginTop:".6rem"}} onClick={submit} disabled={busy}>{busy?"Un momento…":mode==="login"?"Iniciar sesión":"Crear cuenta"}</button>
+          {mode==="login"&&<button className="btn-demo" onClick={()=>{setMode("forgot");setErr("");}}>¿Olvidaste tu contraseña?</button>}
         </>}
         <button className="btn-ghost" onClick={onClose}>Cerrar</button>
+      </div>
+    </div>
+  );
+}
+
+// ── NUEVA CONTRASEÑA (llega desde el enlace del correo) ──────────
+function RecoverModal({ token, onClose }) {
+  const [pw,setPw]     = useState("");
+  const [pw2,setPw2]   = useState("");
+  const [err,setErr]   = useState("");
+  const [done,setDone] = useState(false);
+  const [busy,setBusy] = useState(false);
+  const save_ = async () => {
+    if(pw.length<6){setErr("La contraseña debe tener al menos 6 caracteres.");return;}
+    if(pw!==pw2){setErr("Las contraseñas no coinciden.");return;}
+    setBusy(true);setErr("");
+    try{
+      const r = await fetch(`${SB_URL}/auth/v1/user`,{method:"PUT",headers:{"Content-Type":"application/json",apikey:SB_KEY,Authorization:"Bearer "+token},body:JSON.stringify({password:pw})});
+      const d = await r.json().catch(()=>({}));
+      if(!r.ok){
+        const m=String(d.msg||d.message||"").toLowerCase();
+        setErr(m.includes("same")?"Elige una contraseña distinta a la anterior.":m.includes("expired")||r.status===401?"El enlace venció. Pide uno nuevo desde ☁ Nube.":sbErr(d));
+      } else setDone(true);
+    }catch(e){ setErr("No pudimos conectar. Intenta de nuevo."); }
+    setBusy(false);
+  };
+  return (
+    <div className="overlay" onClick={()=>!busy&&onClose()}>
+      <div className="modal" onClick={e=>e.stopPropagation()}>
+        <div style={{fontWeight:700,fontSize:"1.3rem",marginBottom:"1rem"}}>Nueva contraseña</div>
+        {done ? <>
+          <div style={{fontSize:".85rem",lineHeight:1.6,marginBottom:"1.25rem"}}>Listo, tu contraseña se cambió. Ahora inicia sesión con ella desde el botón ☁ Nube.</div>
+          <button className="btn-main" onClick={onClose}>Continuar</button>
+        </> : <>
+          <input className="inp" type="password" placeholder="Contraseña nueva (mínimo 6 caracteres)" value={pw} onChange={e=>setPw(e.target.value)} style={{marginBottom:".6rem"}}/>
+          <input className="inp" type="password" placeholder="Repite la contraseña" value={pw2} onChange={e=>setPw2(e.target.value)}
+            onKeyDown={e=>e.key==="Enter"&&!busy&&save_()} style={{marginBottom:".6rem"}}/>
+          {err&&<div style={{color:"var(--red)",fontSize:".78rem",margin:".4rem 0",lineHeight:1.5}}>{err}</div>}
+          <button className="btn-main" style={{marginTop:".6rem"}} onClick={save_} disabled={busy}>{busy?"Guardando…":"Guardar contraseña"}</button>
+          <button className="btn-ghost" onClick={onClose}>Cancelar</button>
+        </>}
       </div>
     </div>
   );
@@ -988,6 +1047,7 @@ export default function App() {
   const [syncMsg,    setSyncMsg]    = useState("");
   const [syncChoice, setSyncChoice] = useState(null);
   const [syncReady,  setSyncReady]  = useState(false);
+  const [recoverToken,setRecoverToken] = useState("");
   const skipRef=useRef(false), firstRef=useRef(true), pushT=useRef(null);
   const updatedRef=useRef(load("fivvy_updated",0));
   const sessRef=useRef(session);
@@ -1071,6 +1131,19 @@ export default function App() {
       setSyncReady(true); setSyncMsg("Sincronizado · "+hora());
     }catch(e){ setSyncMsg("No se pudo conectar con la nube."); }
   };
+  const onRecover = async email => {
+    try{ await sbAuth("recover",{email}); return null; }catch(e){ return e.message; }
+  };
+  // si llegamos desde el enlace "recuperar contraseña" del correo
+  useEffect(()=>{
+    try{
+      const h = new URLSearchParams((window.location.hash||"").replace(/^#/,""));
+      if(h.get("type")==="recovery" && h.get("access_token")){
+        setRecoverToken(h.get("access_token"));
+        window.history.replaceState(null,"",window.location.pathname);
+      }
+    }catch(e){}
+  },[]);
   const onAuth = async (mode,email,password) => {
     try{
       const d = await sbAuth(mode==="signup"?"signup":"token?grant_type=password",{email,password});
@@ -1482,7 +1555,8 @@ export default function App() {
 
       {/* MODALS */}
       {modal==="upgrade"&&<UpgradeModal onClose={()=>setModal(null)} onSuccess={()=>{setIsPro(true);setModal(null);}}/>}
-      {modal==="sync"&&<SyncModal session={session} msg={syncMsg} choice={syncChoice} onAuth={onAuth} onLogout={doLogout} onSyncNow={runSync} onChoose={chooseSync} onClose={()=>setModal(null)}/>}
+      {recoverToken&&<RecoverModal token={recoverToken} onClose={()=>setRecoverToken("")}/>}
+      {modal==="sync"&&<SyncModal session={session} msg={syncMsg} choice={syncChoice} onAuth={onAuth} onRecover={onRecover} onLogout={doLogout} onSyncNow={runSync} onChoose={chooseSync} onClose={()=>setModal(null)}/>}
       {modal==="budget"&&<BudgetModal cats={budgetEdit?[budgetEdit]:budgetCatsFree} editCat={budgetEdit} initial={budgetEdit?budgetLimits[budgetEdit]:0}
         onClose={()=>setModal(null)}
         onSave={(c,l)=>setBudgetLimits(p=>({...p,[c]:l}))}
