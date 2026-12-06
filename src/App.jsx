@@ -614,6 +614,73 @@ function exportPDF(txs, accounts) {
   w.document.close();
 }
 
+// ── PDF DEL REPORTE (Reportes → "Guardar como PDF") ──────────────
+function exportReportPDF(byMonth, cur, last6, monthLongFn) {
+  const esc = v => String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const cats = Object.entries(byMonth[cur].cats).sort((a,b)=>b[1]-a[1]);
+  const tot = byMonth[cur].e || 1;
+  const catRows = cats.map(([c,v])=>`<tr><td>${esc(c)}</td><td style="text-align:right">${fmt(v)}</td><td style="text-align:right">${((v/tot)*100).toFixed(0)}%</td>
+    <td style="width:40%"><div style="height:8px;background:${catColor(c)};width:${(v/tot)*100}%"></div></td></tr>`).join("");
+  const months = Object.keys(byMonth).sort();
+  const mRows = [...last6].reverse().map(k=>{
+    const idx = months.indexOf(k); const prev = idx>0?byMonth[months[idx-1]].e:null;
+    const ch = prev&&prev>0 ? ((byMonth[k].e-prev)/prev)*100 : null;
+    const bal = byMonth[k].i-byMonth[k].e;
+    return `<tr><td style="text-transform:capitalize">${esc(monthLongFn(k))}</td><td style="text-align:right;color:#1a7a4a">${fmt(byMonth[k].i)}</td>
+      <td style="text-align:right;color:#c0392b">${fmt(byMonth[k].e)}</td><td style="text-align:right">${bal<0?"-":""}${fmt(bal)}</td>
+      <td style="text-align:right">${ch===null?"—":(ch>0?"+":"")+ch.toFixed(0)+"%"}</td></tr>`;
+  }).join("");
+  const w = window.open("","_blank");
+  if(!w){ alert("Tu navegador bloqueó la ventana. Permite las ventanas emergentes e intenta de nuevo."); return; }
+  w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"/><title>fivvy-reporte</title>
+  <style>
+  body{font-family:Arial,Helvetica,sans-serif;color:#0f0f0f;margin:32px}
+  h1{font-size:22px;margin:0 0 4px} h2{font-size:15px;margin:26px 0 8px;text-transform:capitalize}
+  .sub{color:#8a8680;font-size:12px}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{text-align:left;border-bottom:2px solid #0f0f0f;padding:6px 4px} th:not(:first-child){text-align:right}
+  td{border-bottom:1px solid #e0ddd8;padding:6px 4px}
+  .note{margin-top:24px;font-size:10px;color:#8a8680}
+  </style></head><body>
+  <h1>fivvy. · Reporte</h1>
+  <div class="sub">Generado el ${new Date().toLocaleDateString("es-EC")}</div>
+  <h2>Gastos por categoría · ${esc(monthLongFn(cur))}</h2>
+  <table><thead><tr><th>Categoría</th><th>Monto</th><th>%</th><th></th></tr></thead><tbody>${catRows||'<tr><td colspan="4">Sin gastos en este mes</td></tr>'}</tbody>
+  <tfoot><tr><td><b>Total gastado</b></td><td style="text-align:right"><b>${fmt(byMonth[cur].e)}</b></td><td></td><td></td></tr></tfoot></table>
+  <h2>Comparativa mes a mes</h2>
+  <table><thead><tr><th>Mes</th><th>Ingresos</th><th>Gastos</th><th>Balance</th><th>Gastos vs mes ant.</th></tr></thead><tbody>${mRows}</tbody></table>
+  <div class="note">Reporte generado a partir de los datos que registraste en fivvy. No constituye asesoría financiera.</div>
+  <script>window.onload=function(){setTimeout(function(){window.print();},300);};<\/script>
+  </body></html>`);
+  w.document.close();
+}
+
+// ── EXCEL (CSV) DEL REPORTE ───────────────────────────────────────
+function exportReportCSV(byMonth, cur, monthLongFn) {
+  const q = v => `"${String(v).replace(/"/g,'""')}"`;
+  const num = n => Number(n).toFixed(2);
+  const months = Object.keys(byMonth).sort();
+  const lines = [];
+  lines.push(["Gastos por categoría",monthLongFn(cur)].map(q).join(","));
+  lines.push(["Categoría","Monto","Porcentaje"].map(q).join(","));
+  const tot = byMonth[cur].e || 1;
+  Object.entries(byMonth[cur].cats).sort((a,b)=>b[1]-a[1]).forEach(([c,v])=>lines.push([q(c),num(v),q(((v/tot)*100).toFixed(0)+"%")].join(",")));
+  lines.push([q("Total gastado"),num(byMonth[cur].e),""].join(","));
+  lines.push("");
+  lines.push([q("Comparativa mes a mes")].join(","));
+  lines.push(["Mes","Ingresos","Gastos","Balance","Gastos vs mes anterior"].map(q).join(","));
+  months.forEach((k,i)=>{
+    const prev = i>0?byMonth[months[i-1]].e:null;
+    const ch = prev&&prev>0 ? (((byMonth[k].e-prev)/prev)*100).toFixed(0)+"%" : "";
+    lines.push([q(monthLongFn(k)),num(byMonth[k].i),num(byMonth[k].e),num(byMonth[k].i-byMonth[k].e),q(ch)].join(","));
+  });
+  const blob = new Blob(["\uFEFF"+lines.join("\n")],{type:"text/csv;charset=utf-8;"});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement("a");
+  a.href=url; a.download="fivvy-reporte.csv"; a.click();
+  URL.revokeObjectURL(url);
+}
+
 // ── REPORTES (Pro) ────────────────────────────────────────────────
 const monthLabel = k => { const [y,m]=k.split("-"); return new Date(+y,+m-1,1).toLocaleDateString("es-EC",{month:"short",year:"2-digit"}); };
 const monthLong  = k => { const [y,m]=k.split("-"); return new Date(+y,+m-1,1).toLocaleDateString("es-EC",{month:"long",year:"numeric"}); };
@@ -642,6 +709,10 @@ function ReportsView({ txs }) {
   const maxVal = Math.max(1,...last6.map(k=>Math.max(byMonth[k].i,byMonth[k].e)));
 
   return (<>
+    <div style={{display:"flex",gap:".6rem",marginBottom:"1.25rem"}}>
+      <button className="btn-main" onClick={()=>exportReportPDF(byMonth,cur,last6,monthLong)}>⬇ Reporte en PDF</button>
+      <button className="btn-main" style={{background:"var(--green)"}} onClick={()=>exportReportCSV(byMonth,cur,monthLong)}>⬇ Reporte en Excel</button>
+    </div>
     <div className="sec-lbl" style={{marginBottom:"1rem"}}>
       Gastos por categoría
       <select className="inp" style={{width:"auto",padding:".35rem .6rem",fontSize:".75rem"}} value={cur} onChange={e=>setSel(e.target.value)}>
