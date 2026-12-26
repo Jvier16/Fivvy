@@ -20,6 +20,8 @@ body{background:var(--paper);color:var(--ink);font-family:var(--font);min-height
 .logo em{font-style:normal;font-weight:300;color:var(--muted)}
 .badge{font-family:var(--mono);font-size:.65rem;letter-spacing:1.5px;text-transform:uppercase;padding:.3rem .65rem;border:1px solid var(--line);border-radius:2px;color:var(--muted)}
 .badge.pro{border-color:var(--gold);color:var(--gold);background:rgba(184,134,11,.06)}
+.demo-note{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.35rem .75rem;background:#f4efdf;border:1px solid #e6dcb8;border-left:3px solid var(--gold);border-radius:3px;padding:.55rem .8rem;margin-bottom:.75rem;font-size:.78rem;line-height:1.45;color:#5c4a12}
+.demo-note button{background:none;border:none;padding:0;font-family:var(--font);font-size:.74rem;font-weight:600;color:#5c4a12;text-decoration:underline;cursor:pointer;white-space:nowrap}
 .btn-upgrade{background:var(--ink);color:var(--paper);border:none;border-radius:3px;padding:.4rem .85rem;font-family:var(--font);font-size:.8rem;font-weight:600;cursor:pointer}
 .nav{display:flex;border-bottom:1px solid var(--line);margin-bottom:1.75rem;overflow-x:auto}
 .nav-btn{flex-shrink:0;padding:.9rem .75rem;background:none;border:none;border-bottom:2px solid transparent;font-family:var(--font);font-size:.82rem;font-weight:500;color:var(--muted);cursor:pointer;transition:all .15s;margin-bottom:-1px;white-space:nowrap}
@@ -211,6 +213,23 @@ const SEED_DEBTS = [
   {id:"d1",name:"Tarjeta Banco",creditor:"Banco",total:3000,paid:800,  rate:18,monthly:150,color:"#c0392b"},
   {id:"d2",name:"Préstamo auto", creditor:"Familiar",total:5000,paid:2000,rate:0, monthly:250,color:"#8e44ad"},
 ];
+
+// ── MODO DEMOSTRACIÓN ─────────────────────────────────────────────
+// Quien aún no ha registrado datos propios ve datos de ejemplo EN MEMORIA:
+// nunca se guardan en el dispositivo ni se sincronizan. Al pasar a "mis datos"
+// el ejemplo se descarta por completo, así que nunca se mezcla con datos reales.
+const sameJSON = (a,b) => JSON.stringify(a)===JSON.stringify(b);
+function initData() {
+  const sTxs=load("fivvy_txs",null), sGoals=load("fivvy_goals",null), sDebts=load("fivvy_debts",null);
+  const onlySeeds = (sTxs===null||sameJSON(sTxs,SEED_TXS)) && (sGoals===null||sameJSON(sGoals,SEED_GOALS)) && (sDebts===null||sameJSON(sDebts,SEED_DEBTS));
+  if(!load("fivvy_license",null) && load("fivvy_mode",null)!=="real" && onlySeeds)
+    return {demo:true, txs:SEED_TXS, goals:SEED_GOALS, debts:SEED_DEBTS, nextId:7};
+  // Datos reales. Si el usuario guardó antes de esta versión, se quitan los ejemplos intactos que se habían guardado.
+  const strip = (arr,seed) => Array.isArray(arr) ? arr.filter(x=>!seed.some(sd=>sameJSON(sd,x))) : [];
+  const txs = strip(sTxs,SEED_TXS);
+  const nextId = Math.max(load("fivvy_nextid",1), ...txs.map(t=>(+t.id||0)+1), 1);
+  return {demo:false, txs, goals:strip(sGoals,SEED_GOALS), debts:strip(sDebts,SEED_DEBTS), nextId};
+}
 
 const fmt    = n => "$" + Math.abs(n).toLocaleString("es-EC",{minimumFractionDigits:2,maximumFractionDigits:2});
 const catColor = c => CATS[c] ?? INCOME_CATS[c] ?? "#7f8c8d";
@@ -1035,11 +1054,13 @@ function ReportsView({ txs, accounts }) {
 
 // ── MAIN APP ──────────────────────────────────────────────────────
 export default function App() {
+  const [init] = useState(initData);
+  const [demoMode, setDemoMode] = useState(init.demo);
   const [tab,      setTab]      = useState("dashboard");
   const [isPro,    setIsPro]    = useState(()=>!!load("fivvy_license",null) && load("fivvy_pro",false));
-  const [txs,      setTxs]      = useState(()=>load("fivvy_txs",SEED_TXS));
+  const [txs,      setTxs]      = useState(()=>init.txs);
   const [accounts, setAccounts] = useState(()=>load("fivvy_accounts",DEFAULT_ACCOUNTS));
-  const [goals,    setGoals]    = useState(()=>load("fivvy_goals",SEED_GOALS));
+  const [goals,    setGoals]    = useState(()=>init.goals);
   const [budgetLimits,setBudgetLimits] = useState(()=>load("fivvy_budgets",Object.fromEntries(BUDGETS.map(b=>[b.cat,b.limit]))));
   const [budgetEdit,setBudgetEdit] = useState("");
   // ── sincronización ──
@@ -1052,8 +1073,8 @@ export default function App() {
   const updatedRef=useRef(load("fivvy_updated",0));
   const sessRef=useRef(session);
   const dataRef=useRef({});
-  const [debts,    setDebts]    = useState(()=>load("fivvy_debts",SEED_DEBTS));
-  const [nextId,   setNextId]   = useState(()=>load("fivvy_nextid",7));
+  const [debts,    setDebts]    = useState(()=>init.debts);
+  const [nextId,   setNextId]   = useState(()=>init.nextId);
   const [modal,    setModal]    = useState(null);
   const [selAcc,   setSelAcc]   = useState("all");
   const [search,   setSearch]   = useState("");
@@ -1063,8 +1084,9 @@ export default function App() {
   const [dateTo,   setDateTo]   = useState("");
   const [form, setForm] = useState({name:"",amount:"",cat:"Comida",type:"e",date:todayISO(),accountId:accounts[0]?.id??"a1",goalId:"",debtId:""});
 
-  useEffect(()=>{save("fivvy_txs",txs);},[txs]);
+  useEffect(()=>{if(!demoMode)save("fivvy_txs",txs);},[txs,demoMode]);
   useEffect(()=>{save("fivvy_pro",isPro);},[isPro]);
+  useEffect(()=>{ if(!demoMode) save("fivvy_mode","real"); },[demoMode]);
   // Revalida la licencia cada 24 h; solo se quita Pro si Gumroad confirma que ya no es válida
   useEffect(()=>{
     const lic = load("fivvy_license",null);
@@ -1077,10 +1099,10 @@ export default function App() {
         else if(d.definitive){ try{localStorage.removeItem("fivvy_license");}catch(e){} setIsPro(false); }
       }).catch(()=>{});
   },[]);
-  useEffect(()=>{save("fivvy_nextid",nextId);},[nextId]);
-  useEffect(()=>{save("fivvy_accounts",accounts);},[accounts]);
-  useEffect(()=>{save("fivvy_goals",goals);},[goals]);
-  useEffect(()=>{save("fivvy_budgets",budgetLimits);},[budgetLimits]);
+  useEffect(()=>{if(!demoMode)save("fivvy_nextid",nextId);},[nextId,demoMode]);
+  useEffect(()=>{if(!demoMode)save("fivvy_accounts",accounts);},[accounts,demoMode]);
+  useEffect(()=>{if(!demoMode)save("fivvy_goals",goals);},[goals,demoMode]);
+  useEffect(()=>{if(!demoMode)save("fivvy_budgets",budgetLimits);},[budgetLimits,demoMode]);
 
   dataRef.current = {txs,accounts,goals,debts,budgetLimits,nextId};
   sessRef.current = session;
@@ -1159,10 +1181,10 @@ export default function App() {
     save("fivvy_sync_user",s.user.id); setSyncChoice(null); setSyncReady(true); setSyncMsg("Sincronizado · "+hora());
   };
   // al abrir la app o iniciar sesión (solo Pro)
-  useEffect(()=>{ if(isPro&&session) runSync(); /* eslint-disable-next-line */ },[isPro,session&&session.user.id]);
+  useEffect(()=>{ if(isPro&&session&&!demoMode) runSync(); /* eslint-disable-next-line */ },[isPro,demoMode,session&&session.user.id]);
   // al volver a la app desde otra pestaña/app
   useEffect(()=>{
-    const f=()=>{ if(document.visibilityState==="visible"&&isPro&&sessRef.current&&syncReady) runSync(); };
+    const f=()=>{ if(document.visibilityState==="visible"&&isPro&&!demoMode&&sessRef.current&&syncReady) runSync(); };
     document.addEventListener("visibilitychange",f); return ()=>document.removeEventListener("visibilitychange",f);
     // eslint-disable-next-line
   },[isPro,syncReady]);
@@ -1170,13 +1192,24 @@ export default function App() {
   useEffect(()=>{
     if(firstRef.current){firstRef.current=false;return;}
     if(skipRef.current){skipRef.current=false;return;}
+    if(demoMode) return;
     updatedRef.current=Date.now(); save("fivvy_updated",updatedRef.current);
     if(isPro&&sessRef.current&&syncReady){ clearTimeout(pushT.current); pushT.current=setTimeout(pushNow,1500); }
     // eslint-disable-next-line
   },[txs,accounts,goals,debts,budgetLimits,nextId]);
-  useEffect(()=>{save("fivvy_debts",debts);},[debts]);
+  useEffect(()=>{if(!demoMode)save("fivvy_debts",debts);},[debts,demoMode]);
 
   const accName = id => accounts.find(a=>a.id===id)?.name ?? "";
+
+  // Sale del modo demostración: descarta TODO el ejemplo (y lo que se haya probado) y empieza vacío
+  const exitDemo = () => {
+    setTxs([]); setGoals([]); setDebts([]); setNextId(1);
+    setAccounts(load("fivvy_accounts",DEFAULT_ACCOUNTS));
+    setBudgetLimits(load("fivvy_budgets",Object.fromEntries(BUDGETS.map(b=>[b.cat,b.limit]))));
+    setSelAcc("all"); setSearch(""); setFilterCat("todas"); setFilterType("todos"); setTab("dashboard");
+    setForm(f=>({...f,name:"",amount:"",goalId:"",debtId:""}));
+    setDemoMode(false);
+  };
 
   const filteredTxs = useMemo(()=>{
     let r = [...txs];
@@ -1302,6 +1335,13 @@ export default function App() {
               );
             })}
           </div>
+
+          {demoMode&&(
+            <div className="demo-note" role="status">
+              <span>Estás viendo datos de ejemplo. Prueba agregando un gasto ficticio</span>
+              <button type="button" onClick={exitDemo}>Empezar con mis datos</button>
+            </div>
+          )}
 
           <div className="hero">
             <div className="hero-label">{selAcc==="all"?"Balance total":"Balance · "+accName(selAcc)}</div>
@@ -1554,7 +1594,7 @@ export default function App() {
       <a href="/support.html" className="support-btn" title="Soporte">💬</a>
 
       {/* MODALS */}
-      {modal==="upgrade"&&<UpgradeModal onClose={()=>setModal(null)} onSuccess={()=>{setIsPro(true);setModal(null);}}/>}
+      {modal==="upgrade"&&<UpgradeModal onClose={()=>setModal(null)} onSuccess={()=>{setIsPro(true);setModal(null);if(demoMode)exitDemo();}}/>}
       {recoverToken&&<RecoverModal token={recoverToken} onClose={()=>setRecoverToken("")}/>}
       {modal==="sync"&&<SyncModal session={session} msg={syncMsg} choice={syncChoice} onAuth={onAuth} onRecover={onRecover} onLogout={doLogout} onSyncNow={runSync} onChoose={chooseSync} onClose={()=>setModal(null)}/>}
       {modal==="budget"&&<BudgetModal cats={budgetEdit?[budgetEdit]:budgetCatsFree} editCat={budgetEdit} initial={budgetEdit?budgetLimits[budgetEdit]:0}
