@@ -236,6 +236,8 @@ const fmt    = n => "$" + Math.abs(n).toLocaleString("es-EC",{minimumFractionDig
 const fmtS   = n => (Math.round(n*100)<0?"-":"") + fmt(n);
 // Porcentajes: con un decimal cuando el avance es menor a 1 % (0,4 % no debe verse como 0 %).
 const pctTxt = p => (p>0&&p<1) ? (Math.round(p*10)/10 || 0.1).toString().replace(".",",") : p.toFixed(0);
+// El valor interno de la categoría sigue siendo "Ahorro" (compatibilidad con datos y sincronización); solo cambia lo que se muestra.
+const catLabel = c => c==="Ahorro" ? "Meta" : c;
 const catColor = c => CATS[c] ?? INCOME_CATS[c] ?? "#7f8c8d";
 const MESES = {ene:0,jan:0,feb:1,mar:2,abr:3,apr:3,may:4,jun:5,jul:6,ago:7,aug:7,sep:8,set:8,oct:9,nov:10,dic:11,dec:11};
 // Fecha ISO (AAAA-MM-DD) de un movimiento; los antiguos solo tienen "05 dic" y se asume el año actual
@@ -349,7 +351,7 @@ function movimientosSheet(txs, accounts) {
     rows.push([
       iso?{v:iso,date:1,s:{fmt:"date",border:1,al:"center"}}:{v:t.date||"",s:{border:1,al:"center"}},
       {v:t.name,s:{border:1}},
-      {v:t.cat,s:{border:1,b:1,color:c.replace("#",""),fill:tint(c)}},
+      {v:catLabel(t.cat),s:{border:1,b:1,color:c.replace("#",""),fill:tint(c)}},
       {v:accounts.find(a=>a.id===t.accountId)?.name ?? "General",s:{border:1}},
       {v:isInc?"Ingreso":"Gasto",s:{border:1,al:"center",b:1,color:isInc?X_GREEN:X_RED,fill:tint(isInc?X_GREEN:X_RED,.88)}},
       {v:isInc?Math.abs(t.amount):-Math.abs(t.amount),s:{border:1,fmt:"money",color:isInc?X_GREEN:X_RED}},
@@ -376,7 +378,7 @@ function exportReportXLSX(byMonth, cur, monthLongFn, txs, accounts) {
   Object.entries(byMonth[cur].cats).sort((a,b)=>b[1]-a[1]).forEach(([c,v])=>{
     const col = catColor(c);
     rows.push([
-      {v:c,s:{border:1,b:1,color:col.replace("#",""),fill:tint(col)}},
+      {v:catLabel(c),s:{border:1,b:1,color:col.replace("#",""),fill:tint(col)}},
       {v:v,s:{border:1,fmt:"money"}},
       {v:v/tot,s:{border:1,fmt:"pct"}},
     ]);
@@ -420,7 +422,7 @@ function AddForm({ form, setForm, onAdd, accounts, goals=[], debts=[], isPro=fal
       </div>
       <div className="g3">
         <select className="inp" value={form.cat} onChange={e=>setForm(f=>({...f,cat:e.target.value}))}>
-          {catsFor(form.type).map(c=><option key={c}>{c}</option>)}
+          {catsFor(form.type).map(c=><option key={c} value={c}>{catLabel(c)}</option>)}
         </select>
         <input className="inp" type="date" value={form.date}
           onChange={e=>setForm(f=>({...f,date:e.target.value}))}/>
@@ -464,7 +466,7 @@ function TxRow({ t, showDel, onDel, accName }) {
       <div className="dot" style={{background:catColor(t.cat)}}/>
       <div className="tx-body">
         <div className="tx-name">{t.name}</div>
-        <div className="tx-meta">{t.cat} · {showDate(t)}{accName ? ` · ${accName}` : ""}{t.goalName ? ` · 🎯 ${t.goalName}` : ""}{t.debtName ? ` · 💳 ${t.debtName}` : ""}</div>
+        <div className="tx-meta">{catLabel(t.cat)} · {showDate(t)}{accName ? ` · ${accName}` : ""}{t.goalName ? ` · 🎯 ${t.goalName}` : ""}{t.debtName ? ` · 💳 ${t.debtName}` : ""}</div>
       </div>
       <div className="tx-amt" style={{color:t.type==="i"?"var(--green)":"var(--red)"}}>
         {t.type==="i"?"+":"-"}{fmt(t.amount)}
@@ -898,7 +900,7 @@ function exportPDF(txs, accounts) {
   const inc = txs.filter(t=>t.type==="i").reduce((s,t)=>s+Math.abs(t.amount),0);
   const exp = txs.filter(t=>t.type==="e").reduce((s,t)=>s+Math.abs(t.amount),0);
   const rows = [...txs].sort((a,b)=>txISO(b).localeCompare(txISO(a))).map(t=>`
-    <tr><td>${esc(showDate(t))}</td><td>${esc(t.name)}</td><td>${esc(t.cat)}</td>
+    <tr><td>${esc(showDate(t))}</td><td>${esc(t.name)}</td><td>${esc(catLabel(t.cat))}</td>
     <td>${esc(accounts.find(a=>a.id===t.accountId)?.name ?? "General")}</td>
     <td style="text-align:right;color:${t.type==="i"?"#1a7a4a":"#c0392b"}">${t.type==="i"?"+":"-"}${fmt(t.amount)}</td></tr>`).join("");
   const w = window.open("","_blank");
@@ -929,7 +931,7 @@ function exportReportPDF(byMonth, cur, last6, monthLongFn) {
   const esc = v => String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const cats = Object.entries(byMonth[cur].cats).sort((a,b)=>b[1]-a[1]);
   const tot = byMonth[cur].e || 1;
-  const catRows = cats.map(([c,v])=>`<tr><td>${esc(c)}</td><td style="text-align:right">${fmt(v)}</td><td style="text-align:right">${((v/tot)*100).toFixed(0)}%</td>
+  const catRows = cats.map(([c,v])=>`<tr><td>${esc(catLabel(c))}</td><td style="text-align:right">${fmt(v)}</td><td style="text-align:right">${((v/tot)*100).toFixed(0)}%</td>
     <td style="width:40%"><div style="height:8px;background:${catColor(c)};width:${(v/tot)*100}%"></div></td></tr>`).join("");
   const months = Object.keys(byMonth).sort();
   const mRows = [...last6].reverse().map(k=>{
@@ -1010,7 +1012,7 @@ function ReportsView({ txs, accounts }) {
         return(
           <div key={c} style={{marginBottom:".85rem"}}>
             <div style={{display:"flex",justifyContent:"space-between",fontSize:".85rem",marginBottom:".3rem"}}>
-              <span>{c}</span><span style={{fontFamily:"var(--mono)"}}>{fmt(v)} · {pct.toFixed(0)}%</span>
+              <span>{catLabel(c)}</span><span style={{fontFamily:"var(--mono)"}}>{fmt(v)} · {pct.toFixed(0)}%</span>
             </div>
             <div className="track"><div className="fill" style={{width:`${pct}%`,background:catColor(c)}}/></div>
           </div>
@@ -1228,7 +1230,7 @@ export default function App() {
   const filteredTxs = useMemo(()=>{
     let r = [...txs];
     if(selAcc!=="all") r=r.filter(t=>t.accountId===selAcc);
-    if(search) r=r.filter(t=>t.name.toLowerCase().includes(search.toLowerCase())||t.cat.toLowerCase().includes(search.toLowerCase()));
+    if(search) r=r.filter(t=>t.name.toLowerCase().includes(search.toLowerCase())||t.cat.toLowerCase().includes(search.toLowerCase())||catLabel(t.cat).toLowerCase().includes(search.toLowerCase()));
     if(filterCat!=="todas") r=r.filter(t=>t.cat===filterCat);
     if(filterType!=="todos") r=r.filter(t=>t.type===filterType);
     return r;
@@ -1413,7 +1415,7 @@ export default function App() {
             {["todas",...(filterType==="i"?Object.keys(INCOME_CATS):filterType==="e"?Object.keys(CATS):[...new Set([...Object.keys(CATS),...Object.keys(INCOME_CATS)])])].map(c=>(
               <button key={c} className={`filter-btn ${filterCat===c?"on":""}`}
                 onClick={()=>setFilterCat(c)}>
-                {c==="todas"?"Todas":c}
+                {c==="todas"?"Todas":catLabel(c)}
               </button>
             ))}
           </div>
