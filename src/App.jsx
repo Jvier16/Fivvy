@@ -232,6 +232,10 @@ function initData() {
 }
 
 const fmt    = n => "$" + Math.abs(n).toLocaleString("es-EC",{minimumFractionDigits:2,maximumFractionDigits:2});
+// Saldos: muestra el signo "-" explícitamente (además del color rojo). Redondea a centavos para no mostrar "-$0,00".
+const fmtS   = n => (Math.round(n*100)<0?"-":"") + fmt(n);
+// Porcentajes: con un decimal cuando el avance es menor a 1 % (0,4 % no debe verse como 0 %).
+const pctTxt = p => (p>0&&p<1) ? (Math.round(p*10)/10 || 0.1).toString().replace(".",",") : p.toFixed(0);
 const catColor = c => CATS[c] ?? INCOME_CATS[c] ?? "#7f8c8d";
 const MESES = {ene:0,jan:0,feb:1,mar:2,abr:3,apr:3,may:4,jun:5,jul:6,ago:7,aug:7,sep:8,set:8,oct:9,nov:10,dic:11,dec:11};
 // Fecha ISO (AAAA-MM-DD) de un movimiento; los antiguos solo tienen "05 dic" y se asume el año actual
@@ -879,6 +883,16 @@ function RecoverModal({ token, onClose }) {
 }
 
 // ── PDF (ventana de impresión → "Guardar como PDF") ──────────────
+// Respaldo local en JSON: solo datos financieros del usuario. No incluye licencia ni sesión de sincronización.
+function exportBackup() {
+  const keys=["fivvy_txs","fivvy_accounts","fivvy_goals","fivvy_debts","fivvy_budgets","fivvy_nextid"];
+  const data={};
+  keys.forEach(k=>{ try{ const v=localStorage.getItem(k); if(v!==null) data[k]=JSON.parse(v); }catch(e){} });
+  const blob=new Blob([JSON.stringify({app:"fivvy",version:1,exportedAt:new Date().toISOString(),data},null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="fivvy-respaldo-"+todayISO()+".json";
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+
 function exportPDF(txs, accounts) {
   const esc = v => String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const inc = txs.filter(t=>t.type==="i").reduce((s,t)=>s+Math.abs(t.amount),0);
@@ -1224,8 +1238,13 @@ export default function App() {
   const expenses = filteredTxs.filter(t=>t.type==="e").reduce((s,t)=>s+Math.abs(t.amount),0);
   const balance  = income - expenses;
 
+  const lastAddRef = useRef({sig:"",t:0});
   const addTx = useCallback(()=>{
     if(!form.name.trim()||!form.amount) return;
+    // Antiduplicado: ignora un segundo toque/Enter idéntico (mismo texto y monto) dentro de 1,5 s.
+    const nowMs = Date.now(), sig = form.name+"|"+form.amount+"|"+form.type+"|"+form.cat;
+    if(lastAddRef.current.sig===sig && nowMs-lastAddRef.current.t<1500) return;
+    lastAddRef.current = {sig,t:nowMs};
     const amount = form.type==="e"?-Math.abs(parseFloat(form.amount)):Math.abs(parseFloat(form.amount));
     const date   = form.date?fmtDate(form.date):fmtDate(todayISO());
     const iso = form.date||todayISO();
@@ -1321,7 +1340,7 @@ export default function App() {
               <div className="acc-icon">📊</div>
               <div className="acc-name">Todas</div>
               <div className="acc-bal" style={{color:"var(--muted)"}}>
-                {fmt(txs.reduce((s,t)=>s+(t.type==="i"?t.amount:-Math.abs(t.amount)),0))}
+                {fmtS(txs.reduce((s,t)=>s+(t.type==="i"?t.amount:-Math.abs(t.amount)),0))}
               </div>
             </div>
             {accounts.map(a=>{
@@ -1330,7 +1349,7 @@ export default function App() {
                 <div key={a.id} className={`account-card ${selAcc===a.id?"selected":""}`} onClick={()=>setSelAcc(a.id)}>
                   <div className="acc-icon">{a.icon}</div>
                   <div className="acc-name">{a.name}</div>
-                  <div className="acc-bal" style={{color:bal>=0?"var(--green)":"var(--red)"}}>{fmt(bal)}</div>
+                  <div className="acc-bal" style={{color:bal>=0?"var(--green)":"var(--red)"}}>{fmtS(bal)}</div>
                 </div>
               );
             })}
@@ -1345,7 +1364,7 @@ export default function App() {
 
           <div className="hero">
             <div className="hero-label">{selAcc==="all"?"Balance total":"Balance · "+accName(selAcc)}</div>
-            <div className={`hero-amt ${balance>=0?"pos":"neg"}`}>{fmt(balance)}</div>
+            <div className={`hero-amt ${balance>=0?"pos":"neg"}`}>{fmtS(balance)}</div>
             <div className="hero-sub">
               <div><div className="stat-label">Ingresos</div><div className="stat-val pos">{fmt(income)}</div></div>
               <div><div className="stat-label">Gastos</div><div className="stat-val neg">{fmt(expenses)}</div></div>
@@ -1376,6 +1395,9 @@ export default function App() {
             </button>
             <button className="filter-btn" onClick={()=>isPro?exportPDF(filteredTxs,accounts):setModal("upgrade")} title="Exportar PDF">
               ⬇ PDF{!isPro?" 🔒":""}
+            </button>
+            <button className="filter-btn" onClick={exportBackup} title="Descargar un respaldo de tus datos (JSON)">
+              ⬇ Respaldo
             </button>
           </div>
 
@@ -1430,7 +1452,7 @@ export default function App() {
                   }
                   <div className="acc-icon" style={{fontSize:"1.6rem"}}>{a.icon}</div>
                   <div className="acc-name" style={{fontSize:".9rem",marginBottom:".4rem"}}>{a.name}</div>
-                  <div style={{fontFamily:"var(--mono)",fontSize:".78rem",color:bal>=0?"var(--green)":"var(--red)",fontWeight:600,marginBottom:".5rem"}}>{fmt(bal)}</div>
+                  <div style={{fontFamily:"var(--mono)",fontSize:".78rem",color:bal>=0?"var(--green)":"var(--red)",fontWeight:600,marginBottom:".5rem"}}>{fmtS(bal)}</div>
                   <div style={{fontFamily:"var(--mono)",fontSize:".65rem",color:"var(--muted)"}}>
                     ↑ {fmt(inc)} &nbsp; ↓ {fmt(exp)}
                   </div>
@@ -1479,7 +1501,7 @@ export default function App() {
                     </div>
                   </div>
                   <div className="track"><div className="fill" style={{width:`${pct}%`,background:color}}/></div>
-                  <div className="bud-pct" style={{color}}>{((b.spent/b.limit)*100).toFixed(0)}%{b.spent>b.limit?" · te pasaste del límite":pct>90?" · cerca del límite":""}</div>
+                  <div className="bud-pct" style={{color}}>{pctTxt((b.spent/b.limit)*100)}%{b.spent>b.limit?" · te pasaste del límite":pct>90?" · cerca del límite":""}</div>
                 </div>
               );
             })}
@@ -1509,12 +1531,12 @@ export default function App() {
                       const n=parseFloat(prompt("¿Cuánto agregar al ahorro?"));
                       if(!isNaN(n)&&n>0) setGoals(p=>p.map(x=>x.id===g.id?{...x,saved:x.saved+n}:x));
                     }}>+ Ahorrar</button>
-                    <button className="del-btn" style={{opacity:.4}} onClick={()=>setGoals(p=>p.filter(x=>x.id!==g.id))}>✕</button>
+                    <button className="del-btn" style={{opacity:.4}} onClick={()=>{ if(window.confirm("¿Eliminar la meta \""+g.name+"\"? Los movimientos ya registrados no se borran.")) setGoals(p=>p.filter(x=>x.id!==g.id)); }}>✕</button>
                   </div>
                 </div>
                 <div className="track"><div className="fill" style={{width:`${pct}%`,background:g.color}}/></div>
                 <div className="goal-pct" style={{color:g.color}}>
-                  {((g.saved/g.target)*100).toFixed(0)}%{g.saved>g.target?` · ✅ Superada por ${fmt(g.saved-g.target)}`:pct>=100?" · ✅ Completada":` · Faltan ${fmt(remaining)}`}
+                  {pctTxt((g.saved/g.target)*100)}%{g.saved>g.target?` · ✅ Superada por ${fmt(g.saved-g.target)}`:pct>=100?" · ✅ Completada":` · Faltan ${fmt(remaining)}`}
                 </div>
               </div>
             );
@@ -1557,12 +1579,12 @@ export default function App() {
                   </div>
                   <div style={{display:"flex",alignItems:"center",gap:".5rem"}}>
                     <div className="debt-amt" style={over?{color:"var(--green)"}:undefined}>{over?"Pagada ✅":fmt(pending)}</div>
-                    <button className="del-btn" style={{opacity:.4}} onClick={()=>setDebts(p=>p.filter(x=>x.id!==d.id))}>✕</button>
+                    <button className="del-btn" style={{opacity:.4}} onClick={()=>{ if(window.confirm("¿Eliminar la deuda \""+d.name+"\"?")) setDebts(p=>p.filter(x=>x.id!==d.id)); }}>✕</button>
                   </div>
                 </div>
                 <div className="track"><div className="fill" style={{width:`${pct}%`,background:d.color}}/></div>
                 <div className="debt-progress">
-                  <span>Pagado: {fmt(d.paid)} ({((d.paid/d.total)*100).toFixed(0)}%){over?` · ${fmt(d.paid-d.total)} de más`:""}</span>
+                  <span>Pagado: {fmt(d.paid)} ({pctTxt((d.paid/d.total)*100)}%){over?` · ${fmt(d.paid-d.total)} de más`:""}</span>
                   <span>Cuota: {fmt(d.monthly)}/mes</span>
                 </div>
                 <button className="goal-add-btn" style={{marginTop:".75rem"}} onClick={()=>{
