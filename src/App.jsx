@@ -31,6 +31,7 @@ body{background:var(--paper);color:var(--ink);font-family:var(--font);min-height
 .hero-label{font-family:var(--mono);font-size:.7rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:.75rem}
 .hero-amt{font-weight:700;font-size:clamp(2.5rem,8vw,4rem);letter-spacing:-2px;line-height:1}
 .pos{color:var(--green)}.neg{color:var(--red)}
+.hero-net{margin-top:1rem;font-size:.8rem;color:var(--muted)}.hero-net b{margin-left:.35rem;font-family:var(--mono);font-size:.95rem}.hero-net span{display:block;font-size:.65rem;margin-top:.15rem}
 .hero-sub{display:flex;justify-content:center;gap:2rem;margin-top:1.1rem;flex-wrap:wrap}
 .stat-label{font-family:var(--mono);font-size:.6rem;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:.2rem}
 .stat-val{font-weight:600;font-size:1.2rem;letter-spacing:-.5px}
@@ -335,14 +336,16 @@ const genDate = () => new Date().toLocaleDateString("es-EC",{day:"2-digit",month
 
 function movimientosSheet(txs, accounts) {
   const inc = txs.filter(t=>t.type==="i").reduce((s,t)=>s+Math.abs(t.amount),0);
-  const exp = txs.filter(t=>t.type==="e").reduce((s,t)=>s+Math.abs(t.amount),0);
+  const exp = txs.filter(t=>t.type==="e"&&t.cat!=="Ahorro").reduce((s,t)=>s+Math.abs(t.amount),0);
+  const sav = txs.filter(t=>t.type==="e"&&t.cat==="Ahorro").reduce((s,t)=>s+Math.abs(t.amount),0);
   const rows = [
     [{v:"fivvy. · Movimientos",s:{b:1,sz:16}}],
     [{v:"Generado el "+genDate(),s:{color:"8A8680"}}],
     [],
     [{v:"Ingresos",s:{b:1,fill:tint(X_GREEN,.85),border:1}},{v:inc,s:{b:1,color:X_GREEN,fill:tint(X_GREEN,.85),fmt:"money",border:1}}],
     [{v:"Gastos",s:{b:1,fill:tint(X_RED,.85),border:1}},{v:-exp,s:{b:1,color:X_RED,fill:tint(X_RED,.85),fmt:"money",border:1}}],
-    [{v:"Balance",s:{b:1,fill:"EEECEA",border:1}},{v:inc-exp,s:{b:1,color:inc-exp<0?X_RED:X_GREEN,fill:"EEECEA",fmt:"money",border:1}}],
+    [{v:"Metas",s:{b:1,fill:tint("B8860B",.85),border:1}},{v:-sav,s:{b:1,color:"B8860B",fill:tint("B8860B",.85),fmt:"money",border:1}}],
+    [{v:"Balance",s:{b:1,fill:"EEECEA",border:1}},{v:inc-exp-sav,s:{b:1,color:inc-exp-sav<0?X_RED:X_GREEN,fill:"EEECEA",fmt:"money",border:1}}],
     [],
     ["Fecha","Descripción","Categoría","Cuenta","Tipo","Monto"].map(h=>({v:h,s:X_HEAD})),
   ];
@@ -390,20 +393,21 @@ function exportReportXLSX(byMonth, cur, monthLongFn, txs, accounts) {
   ]);
   rows.push([]);
   rows.push([{v:"Comparativa mes a mes",s:{b:1,sz:13}}]);
-  rows.push(["Mes","Ingresos","Gastos","Balance","Gastos vs mes anterior"].map(h=>({v:h,s:X_HEAD})));
+  rows.push(["Mes","Ingresos","Gastos","Metas","Balance","Gastos vs mes anterior"].map(h=>({v:h,s:X_HEAD})));
   months.forEach((k,i)=>{
     const prev = i>0?byMonth[months[i-1]].e:null;
     const ch = prev&&prev>0 ? (byMonth[k].e-prev)/prev : null;
-    const bal = byMonth[k].i-byMonth[k].e;
+    const bal = byMonth[k].i-byMonth[k].e-byMonth[k].s;
     rows.push([
       {v:cap(monthLongFn(k)),s:{border:1,b:1}},
       {v:byMonth[k].i,s:{border:1,fmt:"money",color:X_GREEN,fill:tint(X_GREEN,.88)}},
       {v:byMonth[k].e,s:{border:1,fmt:"money",color:X_RED,fill:tint(X_RED,.88)}},
+      {v:byMonth[k].s,s:{border:1,fmt:"money",color:"B8860B"}},
       {v:bal,s:{border:1,fmt:"money",b:1,color:bal<0?X_RED:X_GREEN}},
       ch===null?{v:"—",s:{border:1,al:"center",color:"8A8680"}}:{v:ch,s:{border:1,fmt:"pct",color:ch>0?X_RED:X_GREEN}},
     ]);
   });
-  const resumen = {name:"Resumen",widths:[28,18,18,18,24],rows,merges:["A1:E1"],heights:{0:28}};
+  const resumen = {name:"Resumen",widths:[28,18,18,18,18,24],rows,merges:["A1:F1"],heights:{0:28}};
   downloadBlob(buildXlsx([resumen,movimientosSheet(txs,accounts)]),"fivvy-reporte.xlsx");
 }
 
@@ -460,7 +464,7 @@ function AddForm({ form, setForm, onAdd, accounts, goals=[], debts=[], isPro=fal
 }
 
 // ── TX ROW ────────────────────────────────────────────────────────
-function TxRow({ t, showDel, onDel, accName }) {
+function TxRow({ t, showDel, onDel, onEdit, accName }) {
   return (
     <div className="tx">
       <div className="dot" style={{background:catColor(t.cat)}}/>
@@ -471,7 +475,63 @@ function TxRow({ t, showDel, onDel, accName }) {
       <div className="tx-amt" style={{color:t.type==="i"?"var(--green)":"var(--red)"}}>
         {t.type==="i"?"+":"-"}{fmt(t.amount)}
       </div>
+      {showDel && onEdit && <button className="del-btn" style={{opacity:.55}} title="Editar" aria-label="Editar movimiento" onClick={()=>onEdit(t)}>✎</button>}
       {showDel && <button className="del-btn" onClick={()=>onDel(t.id)}>✕</button>}
+    </div>
+  );
+}
+
+// ── EDITAR MOVIMIENTO ─────────────────────────────────────────────
+function TxEditModal({ t, accounts, goals, debts, isPro, onClose, onSave }) {
+  const [name,setName]   = useState(t.name);
+  const [amount,setAmount] = useState(String(Math.abs(t.amount)));
+  const [cat,setCat]     = useState(t.cat);
+  const [date,setDate]   = useState(txISO(t) || todayISO());
+  const [accountId,setAccountId] = useState(t.accountId);
+  const [goalId,setGoalId] = useState(t.goalId||"");
+  const [debtId,setDebtId] = useState(t.debtId||"");
+  const [err,setErr] = useState("");
+  const save = () => {
+    const n = parseFloat(amount);
+    if(!name.trim()){ setErr("Escribe una descripción."); return; }
+    if(!(n>0)){ setErr("El monto debe ser mayor que cero."); return; }
+    onSave(t.id,{name:name.trim(),amount:n,cat,iso:date,accountId,goalId,debtId});
+    onClose();
+  };
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="modal" onClick={e=>e.stopPropagation()}>
+        <div style={{fontWeight:700,fontSize:"1.3rem",marginBottom:"1rem"}}>Editar movimiento</div>
+        <div style={{display:"flex",flexDirection:"column",gap:".6rem",marginBottom:"1rem"}}>
+          <input className="inp" placeholder="Descripción" aria-label="Descripción" value={name} onChange={e=>setName(e.target.value)}/>
+          <input className="inp" type="number" placeholder="0.00" aria-label="Monto" value={amount} onChange={e=>setAmount(e.target.value)}/>
+          <select className="inp" aria-label="Categoría" value={cat} onChange={e=>setCat(e.target.value)}>
+            {catsFor(t.type).map(c=><option key={c} value={c}>{catLabel(c)}</option>)}
+          </select>
+          <input className="inp" type="date" aria-label="Fecha" value={date} onChange={e=>setDate(e.target.value)}/>
+          <select className="inp" aria-label="Cuenta" value={accountId} onChange={e=>setAccountId(e.target.value)}>
+            {accounts.map(a=><option key={a.id} value={a.id}>{a.icon} {a.name}</option>)}
+          </select>
+          {isPro && t.type==="e" && cat==="Ahorro" && goals.length>0 && (
+            <select className="inp" aria-label="Meta" value={goalId} onChange={e=>setGoalId(e.target.value)}>
+              <option value="">🎯 Sin meta asignada</option>
+              {goals.map(g=><option key={g.id} value={g.id}>{g.icon} {g.name}</option>)}
+            </select>
+          )}
+          {isPro && t.type==="e" && cat==="Deudas" && debts.length>0 && (
+            <select className="inp" aria-label="Deuda" value={debtId} onChange={e=>setDebtId(e.target.value)}>
+              <option value="">💳 Sin deuda asignada</option>
+              {debts.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+          )}
+        </div>
+        <div style={{fontSize:".72rem",color:"var(--muted)",lineHeight:1.5,marginBottom:".9rem"}}>
+          Al guardar se actualizan el saldo, los presupuestos, la meta y la deuda asociados. Para pasar de gasto a ingreso, elimina el movimiento y créalo de nuevo.
+        </div>
+        {err && <div role="alert" style={{color:"var(--red)",fontSize:".8rem",marginBottom:".6rem"}}>{err}</div>}
+        <button className="btn-main" onClick={save}>Guardar cambios</button>
+        <button className="btn-ghost" onClick={onClose}>Cancelar</button>
+      </div>
     </div>
   );
 }
@@ -898,7 +958,8 @@ function exportBackup() {
 function exportPDF(txs, accounts) {
   const esc = v => String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const inc = txs.filter(t=>t.type==="i").reduce((s,t)=>s+Math.abs(t.amount),0);
-  const exp = txs.filter(t=>t.type==="e").reduce((s,t)=>s+Math.abs(t.amount),0);
+  const exp = txs.filter(t=>t.type==="e"&&t.cat!=="Ahorro").reduce((s,t)=>s+Math.abs(t.amount),0);
+  const sav = txs.filter(t=>t.type==="e"&&t.cat==="Ahorro").reduce((s,t)=>s+Math.abs(t.amount),0);
   const rows = [...txs].sort((a,b)=>txISO(b).localeCompare(txISO(a))).map(t=>`
     <tr><td>${esc(showDate(t))}</td><td>${esc(t.name)}</td><td>${esc(catLabel(t.cat))}</td>
     <td>${esc(accounts.find(a=>a.id===t.accountId)?.name ?? "General")}</td>
@@ -918,7 +979,7 @@ function exportPDF(txs, accounts) {
   </style></head><body>
   <h1>fivvy. · Reporte de movimientos</h1>
   <div class="sub">Generado el ${new Date().toLocaleDateString("es-EC")} · ${txs.length} movimientos</div>
-  <div class="sum"><div><b>Ingresos:</b> ${fmt(inc)}</div><div><b>Gastos:</b> ${fmt(exp)}</div><div><b>Balance:</b> ${inc-exp<0?"-":""}${fmt(inc-exp)}</div></div>
+  <div class="sum"><div><b>Ingresos:</b> ${fmt(inc)}</div><div><b>Gastos:</b> ${fmt(exp)}</div><div><b>Metas:</b> ${fmt(sav)}</div><div><b>Balance:</b> ${inc-exp-sav<0?"-":""}${fmt(inc-exp-sav)}</div></div>
   <table><thead><tr><th>Fecha</th><th>Descripción</th><th>Categoría</th><th>Cuenta</th><th>Monto</th></tr></thead><tbody>${rows}</tbody></table>
   <div class="note">Reporte generado a partir de los datos que registraste en fivvy. No constituye asesoría financiera.</div>
   <script>window.onload=function(){setTimeout(function(){window.print();},300);};<\/script>
@@ -937,9 +998,9 @@ function exportReportPDF(byMonth, cur, last6, monthLongFn) {
   const mRows = [...last6].reverse().map(k=>{
     const idx = months.indexOf(k); const prev = idx>0?byMonth[months[idx-1]].e:null;
     const ch = prev&&prev>0 ? ((byMonth[k].e-prev)/prev)*100 : null;
-    const bal = byMonth[k].i-byMonth[k].e;
+    const bal = byMonth[k].i-byMonth[k].e-byMonth[k].s;
     return `<tr><td style="text-transform:capitalize">${esc(monthLongFn(k))}</td><td style="text-align:right;color:#1a7a4a">${fmt(byMonth[k].i)}</td>
-      <td style="text-align:right;color:#c0392b">${fmt(byMonth[k].e)}</td><td style="text-align:right">${bal<0?"-":""}${fmt(bal)}</td>
+      <td style="text-align:right;color:#c0392b">${fmt(byMonth[k].e)}</td><td style="text-align:right;color:#b8860b">${fmt(byMonth[k].s)}</td><td style="text-align:right">${bal<0?"-":""}${fmt(bal)}</td>
       <td style="text-align:right">${ch===null?"—":(ch>0?"+":"")+ch.toFixed(0)+"%"}</td></tr>`;
   }).join("");
   const w = window.open("","_blank");
@@ -960,7 +1021,7 @@ function exportReportPDF(byMonth, cur, last6, monthLongFn) {
   <table><thead><tr><th>Categoría</th><th>Monto</th><th>%</th><th></th></tr></thead><tbody>${catRows||'<tr><td colspan="4">Sin gastos en este mes</td></tr>'}</tbody>
   <tfoot><tr><td><b>Total gastado</b></td><td style="text-align:right"><b>${fmt(byMonth[cur].e)}</b></td><td></td><td></td></tr></tfoot></table>
   <h2>Comparativa mes a mes</h2>
-  <table><thead><tr><th>Mes</th><th>Ingresos</th><th>Gastos</th><th>Balance</th><th>Gastos vs mes ant.</th></tr></thead><tbody>${mRows}</tbody></table>
+  <table><thead><tr><th>Mes</th><th>Ingresos</th><th>Gastos</th><th>Metas</th><th>Balance</th><th>Gastos vs mes ant.</th></tr></thead><tbody>${mRows}</tbody></table>
   <div class="note">Reporte generado a partir de los datos que registraste en fivvy. No constituye asesoría financiera.</div>
   <script>window.onload=function(){setTimeout(function(){window.print();},300);};<\/script>
   </body></html>`);
@@ -976,9 +1037,10 @@ function ReportsView({ txs, accounts }) {
     const m = {};
     txs.forEach(t=>{
       const k = txISO(t).slice(0,7); if(k.length!==7) return;
-      m[k] = m[k] || {i:0,e:0,cats:{}};
+      m[k] = m[k] || {i:0,e:0,s:0,cats:{}};
       const v = Math.abs(t.amount);
       if(t.type==="i") m[k].i += v;
+      else if(t.cat==="Ahorro") { m[k].s += v; }
       else { m[k].e += v; m[k].cats[t.cat] = (m[k].cats[t.cat]||0)+v; }
     });
     return m;
@@ -1045,17 +1107,18 @@ function ReportsView({ txs, accounts }) {
       <div style={{overflowX:"auto"}}>
       <table style={{width:"100%",borderCollapse:"collapse",fontSize:".78rem"}}>
         <thead><tr style={{textAlign:"right",color:"var(--muted)",fontFamily:"var(--mono)",fontSize:".62rem",textTransform:"uppercase"}}>
-          <th style={{textAlign:"left",padding:".3rem 0"}}>Mes</th><th>Ingresos</th><th>Gastos</th><th>Balance</th><th>Gastos vs mes ant.</th></tr></thead>
+          <th style={{textAlign:"left",padding:".3rem 0"}}>Mes</th><th>Ingresos</th><th>Gastos</th><th>Metas</th><th>Balance</th><th>Gastos vs mes ant.</th></tr></thead>
         <tbody>
           {[...last6].reverse().map(k=>{
             const idx=months.indexOf(k); const prev=idx>0?byMonth[months[idx-1]].e:null;
             const ch = prev&&prev>0 ? ((byMonth[k].e-prev)/prev)*100 : null;
-            const bal = byMonth[k].i-byMonth[k].e;
+            const bal = byMonth[k].i-byMonth[k].e-byMonth[k].s;
             return(
               <tr key={k} style={{textAlign:"right",borderTop:"1px solid var(--line)"}}>
                 <td style={{textAlign:"left",padding:".5rem 0",textTransform:"capitalize"}}>{monthLong(k)}</td>
                 <td style={{color:"var(--green)"}}>{fmt(byMonth[k].i)}</td>
                 <td style={{color:"var(--red)"}}>{fmt(byMonth[k].e)}</td>
+                <td style={{color:"var(--gold)"}}>{fmt(byMonth[k].s)}</td>
                 <td>{bal<0?"-":""}{fmt(bal)}</td>
                 <td style={{color:"var(--muted)"}}>{ch===null?"—":`${ch>0?"+":""}${ch.toFixed(0)}%`}</td>
               </tr>
@@ -1237,8 +1300,10 @@ export default function App() {
   },[txs,selAcc,search,filterCat,filterType]);
 
   const income   = filteredTxs.filter(t=>t.type==="i").reduce((s,t)=>s+t.amount,0);
-  const expenses = filteredTxs.filter(t=>t.type==="e").reduce((s,t)=>s+Math.abs(t.amount),0);
-  const balance  = income - expenses;
+  // "Gastos" = consumo. Lo que se aparta para metas (categoría "Ahorro", mostrada como "Meta") se cuenta aparte.
+  const expenses = filteredTxs.filter(t=>t.type==="e"&&t.cat!=="Ahorro").reduce((s,t)=>s+Math.abs(t.amount),0);
+  const toGoals  = filteredTxs.filter(t=>t.type==="e"&&t.cat==="Ahorro").reduce((s,t)=>s+Math.abs(t.amount),0);
+  const balance  = income - expenses - toGoals;   // saldo disponible
 
   const lastAddRef = useRef({sig:"",t:0});
   const addTx = useCallback(()=>{
@@ -1273,6 +1338,28 @@ export default function App() {
     setForm(f=>({...f,name:"",amount:"",date:todayISO(),goalId:"",debtId:""}));
   },[form,nextId,goals,debts,isPro]);
 
+  const [editTx,setEditTx] = useState(null);
+  // Editar un movimiento: primero se revierte el efecto anterior en meta/deuda y luego se aplica el nuevo.
+  const updTx = (id,p) => {
+    const old = txs.find(x=>x.id===id); if(!old) return;
+    const amt = Math.abs(p.amount);
+    if(old.goalId && old.goalAmt) setGoals(gs=>gs.map(g=>g.id===old.goalId?{...g,saved:Math.max(0,g.saved-old.goalAmt)}:g));
+    if(old.debtId && old.debtAmt) setDebts(ds=>ds.map(d=>d.id===old.debtId?{...d,paid:Math.max(0,d.paid-old.debtAmt)}:d));
+    let goalId,goalName,goalAmt,debtId,debtName,debtAmt;
+    if(isPro && old.type==="e" && p.cat==="Ahorro" && p.goalId){
+      const g = goals.find(x=>x.id===p.goalId);
+      if(g){ goalId=g.id; goalName=g.name; goalAmt=amt; setGoals(gs=>gs.map(x=>x.id===g.id?{...x,saved:x.saved+goalAmt}:x)); }
+    }
+    if(isPro && old.type==="e" && p.cat==="Deudas" && p.debtId){
+      const d = debts.find(x=>x.id===p.debtId);
+      if(d){ debtId=d.id; debtName=d.name; debtAmt=amt; setDebts(ds=>ds.map(x=>x.id===d.id?{...x,paid:x.paid+debtAmt}:x)); }
+    }
+    const {goalId:_g1,goalName:_g2,goalAmt:_g3,debtId:_d1,debtName:_d2,debtAmt:_d3,...rest} = old;
+    const next = {...rest,name:p.name,cat:p.cat,amount:old.type==="e"?-amt:amt,iso:p.iso,date:fmtDate(p.iso),accountId:p.accountId,
+      ...(goalId?{goalId,goalName,goalAmt}:{}),...(debtId?{debtId,debtName,debtAmt}:{})};
+    setTxs(ps=>ps.map(x=>x.id===id?next:x));
+  };
+
   const delTx = id => {
     const t = txs.find(x=>x.id===id);
     if(t && t.goalId && t.goalAmt) setGoals(p=>p.map(g=>g.id===t.goalId?{...g,saved:Math.max(0,g.saved-t.goalAmt)}:g));
@@ -1288,6 +1375,10 @@ export default function App() {
   const budgetCatsFree = Object.keys(CATS).filter(c=>c!=="Ahorro"&&budgetLimits[c]===undefined);
 
   const totalDebt = debts.reduce((s,d)=>s+Math.max(0,d.total-d.paid),0);
+  // Patrimonio neto = saldo disponible (todas las cuentas) + ahorrado en metas − deudas pendientes.
+  const allBalance = txs.reduce((s,t)=>s+(t.type==="i"?t.amount:-Math.abs(t.amount)),0);
+  const goalsSaved = goals.reduce((s,g)=>s+(g.saved||0),0);
+  const netWorth   = allBalance + goalsSaved - totalDebt;
   const monthlyDebt = debts.reduce((s,d)=>s+d.monthly,0);
 
   const Paywall = ({title,desc,features}) => (
@@ -1370,8 +1461,14 @@ export default function App() {
             <div className="hero-sub">
               <div><div className="stat-label">Ingresos</div><div className="stat-val pos">{fmt(income)}</div></div>
               <div><div className="stat-label">Gastos</div><div className="stat-val neg">{fmt(expenses)}</div></div>
-              <div><div className="stat-label">Ahorro</div><div className="stat-val" style={{color:"var(--gold)"}}>{income>0?Math.round((balance/income)*100):0}%</div></div>
+              <div><div className="stat-label">En metas</div><div className="stat-val" style={{color:"var(--gold)"}}>{fmt(toGoals)}</div></div>
             </div>
+            {isPro && selAcc==="all" && (goals.length>0||debts.length>0) && (
+              <div className="hero-net" title="Saldo disponible + ahorrado en metas − deudas pendientes">
+                Patrimonio neto <b className={netWorth>=0?"pos":"neg"}>{fmtS(netWorth)}</b>
+                <span>saldo + metas − deudas</span>
+              </div>
+            )}
           </div>
 
           <AddForm form={form} setForm={setForm} onAdd={addTx} accounts={accounts} goals={isPro?goals:[]} debts={isPro?debts:[]} isPro={isPro}/>
@@ -1431,7 +1528,7 @@ export default function App() {
           <div className="tx-list">
             {filteredTxs.length===0
               ?<div className="empty">sin resultados</div>
-              :filteredTxs.map(t=><TxRow key={t.id} t={t} showDel={true} onDel={delTx} accName={accounts.length>1?accName(t.accountId):""}/>)
+              :filteredTxs.map(t=><TxRow key={t.id} t={t} showDel={true} onDel={delTx} onEdit={setEditTx} accName={accounts.length>1?accName(t.accountId):""}/>)
             }
           </div>
         </>}
@@ -1474,7 +1571,7 @@ export default function App() {
           </div>
           <div className="tx-list">
             {(selAcc==="all"?txs:txs.filter(t=>t.accountId===selAcc)).slice(0,10).map(t=>(
-              <TxRow key={t.id} t={t} showDel={true} onDel={delTx} accName={accName(t.accountId)}/>
+              <TxRow key={t.id} t={t} showDel={true} onDel={delTx} onEdit={setEditTx} accName={accName(t.accountId)}/>
             ))}
           </div>
         </>}
@@ -1625,6 +1722,7 @@ export default function App() {
         onClose={()=>setModal(null)}
         onSave={(c,l)=>setBudgetLimits(p=>({...p,[c]:l}))}
         onDelete={c=>setBudgetLimits(p=>{const n={...p};delete n[c];return n;})}/>}
+      {editTx&&<TxEditModal t={editTx} accounts={accounts} goals={goals} debts={debts} isPro={isPro} onClose={()=>setEditTx(null)} onSave={updTx}/>}
       {modal==="addGoal"&&<GoalModal onClose={()=>setModal(null)} onSave={g=>setGoals(p=>[...p,g])}/>}
       {modal==="addDebt"&&<DebtModal onClose={()=>setModal(null)} onSave={d=>setDebts(p=>[...p,d])}/>}
       {modal==="addAccount"&&<AccountModal onClose={()=>setModal(null)} onSave={a=>setAccounts(p=>[...p,a])}/>}
