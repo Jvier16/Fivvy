@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calculadora de gastos hormiga gratis | Money Leak by Fivvy</title>
+<meta name="description" content="Descubre cuánto gastas en pequeños consumos y calcula cuánto podrías ahorrar cada mes y cada año con esta herramienta gratuita de Fivvy.">
+<link rel="canonical" href="https://fivvy.it.com/tools/money-leak">
+<link rel="alternate" hreflang="es" href="https://fivvy.it.com/tools/money-leak">
+<link rel="alternate" hreflang="x-default" href="https://fivvy.it.com/tools/money-leak">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#f7f6f2">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Fivvy">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="Calculadora de gastos hormiga gratis | Money Leak by Fivvy">
+<meta property="og:description" content="Descubre cuánto representan tus pequeños gastos al año y cuánto podrías ahorrar. Gratis y sin registro.">
+<meta property="og:url" content="https://fivvy.it.com/tools/money-leak">
+<meta property="og:image" content="https://fivvy.it.com/tools/money-leak/img/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="¿Cuánto dinero se te escapa sin darte cuenta?">
+<meta name="twitter:description" content="Money Leak by Fivvy: calculadora gratuita de gastos hormiga. Sin registro.">
+<meta name="twitter:image" content="https://fivvy.it.com/tools/money-leak/img/og.png">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="preload" href="/tools/shared/fonts/outfit-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/tools/shared/tools.css">
+<link rel="stylesheet" href="/tools/money-leak/money-leak.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"WebApplication","name":"Money Leak by Fivvy","url":"https://fivvy.it.com/tools/money-leak","applicationCategory":"FinanceApplication","operatingSystem":"Web","inLanguage":"es","description":"Calculadora gratuita de gastos hormiga: estima cuánto representan tus pequeños gastos al año y cuánto podrías ahorrar.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"Fivvy","url":"https://fivvy.it.com"}},
+{"@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"¿Qué son los gastos hormiga?","acceptedAnswer":{"@type":"Answer","text":"Son pequeños gastos frecuentes, como un café, una entrega a domicilio o una suscripción, que individualmente parecen insignificantes pero que sumados durante el año pueden representar una cantidad considerable."}},
+{"@type":"Question","name":"¿Cómo calcula Money Leak mis gastos al año?","acceptedAnswer":{"@type":"Answer","text":"Multiplica cada gasto según su frecuencia: diario por 365, semanal por 52, mensual por 12 y anual por 1. Luego suma todas las categorías."}},
+{"@type":"Question","name":"¿Los resultados son una recomendación financiera?","acceptedAnswer":{"@type":"Answer","text":"No. Son proyecciones lineales con los datos que escribes, sin intereses ni inflación, pensadas como ejemplo de ahorro potencial. No constituyen asesoría ni recomendación financiera."}},
+{"@type":"Question","name":"¿Guardan los montos que escribo?","acceptedAnswer":{"@type":"Answer","text":"No. Los cálculos se hacen en tu navegador. Los montos y las categorías no se envían a ningún servidor ni se guardan en tu dispositivo."}},
+{"@type":"Question","name":"¿Necesito registrarme o pagar?","acceptedAnswer":{"@type":"Answer","text":"No. La herramienta es gratuita y no requiere registro ni tarjeta."}}
+]}]}
+</script>
+</head>
+<body>
+<a class="skip" href="#calculadora">Ir a la calculadora</a>
+<header class="site-header"><div class="wrap">
+  <a class="logo" href="/tools/money-leak" aria-label="Fivvy · Money Leak">fivvy<span aria-hidden="true">.</span></a>
+  <a class="app-link" href="/" data-cta="header">Ir a la app →</a>
+</div></header>
+
+<main>
+<section class="hero"><div class="wrap">
+  <p class="eyebrow">Money Leak by Fivvy</p>
+  <h1>¿Cuánto dinero se te escapa sin darte cuenta?</h1>
+  <p class="sub">Descubre cuánto representan tus pequeños gastos al año y cuánto podrías ahorrar cambiando algunos hábitos.</p>
+  <ul class="trust" aria-label="Ventajas">
+    <li>100% gratuito</li><li>Sin registro</li><li>Sin tarjetas</li><li>Tus datos permanecen privados</li>
+  </ul>
+  <a class="btn green" href="#calculadora" id="start">Descubrir mis gastos</a>
+</div></section>
+
+<section id="calculadora" aria-labelledby="h-calc"><div class="wrap">
+  <h2 id="h-calc">Calculadora de gastos hormiga</h2>
+  <p class="muted">Escribe cuánto gastas en cada categoría y con qué frecuencia. Deja en blanco lo que no aplique.</p>
+  <div class="toolbar">
+    <div class="cur"><label for="currency">Moneda</label><select id="currency"></select></div>
+    <p class="disc" style="margin:0;max-width:24em">La moneda solo cambia el símbolo. No se convierte entre monedas.</p>
+  </div>
+  <noscript><p class="card">Esta calculadora necesita JavaScript. Mientras tanto, multiplica cada gasto: diario ×365, semanal ×52, mensual ×12.</p></noscript>
+  <div class="rows" id="rows" role="list"></div>
+  <div class="actions">
+    <button type="button" class="btn ghost small" id="add">+ Agregar categoría</button>
+    <button type="button" class="btn ghost small" id="reset">Reiniciar</button>
+  </div>
+  <div class="actions"><button type="button" class="btn green primary" id="calc">Ver mis resultados</button></div>
+  <p class="note" id="calcMsg" role="status" aria-live="polite"></p>
+  <p class="note">Tus datos se calculan en este navegador y no se envían ni se guardan.</p>
+</div></section>
+
+<section id="results" hidden aria-labelledby="h-res"><div class="wrap">
+  <h2 id="h-res">Tus resultados</h2>
+  <p class="headline" id="headline" aria-live="polite"></p>
+  <div class="kpis">
+    <div class="card kpi big"><small>Total anual</small><b id="kAnnual">—</b></div>
+    <div class="card kpi"><small>Promedio mensual</small><b id="kMonthly">—</b></div>
+    <div class="card kpi"><small>Promedio diario</small><b id="kDaily">—</b></div>
+    <div class="card kpi" style="grid-column:1/-1"><small>Mayor categoría</small><b id="kTop">—</b></div>
+  </div>
+
+  <h3>¿Dónde se va tu dinero?</h3>
+  <div class="card dist"><svg class="donut" id="donut" viewBox="0 0 120 120" role="img" aria-label="Distribución de gastos por categoría"></svg><ul class="legend" id="legend"></ul></div>
+
+  <h3 style="margin-top:28px">¿Y si lo reduces?</h3>
+  <div class="card">
+    <div class="scen" id="scen" role="group" aria-label="Escenarios de reducción">
+      <button type="button" data-p="10" aria-pressed="false">10%</button>
+      <button type="button" data-p="20" aria-pressed="false">20%</button>
+      <button type="button" data-p="30" aria-pressed="true">30%</button>
+      <button type="button" data-p="50" aria-pressed="false">50%</button>
+    </div>
+    <label for="slider">Reducción personalizada: <b id="pctOut">30%</b></label>
+    <input type="range" id="slider" min="0" max="100" step="1" value="30">
+    <div class="bars">
+      <div class="bar cur"><div class="t"><span>Gasto actual (anual)</span><span id="bCur"></span></div><div class="track"><div class="fill" id="fCur" style="width:100%"></div></div></div>
+      <div class="bar red"><div class="t"><span>Gasto reducido (anual)</span><span id="bRed"></span></div><div class="track"><div class="fill" id="fRed"></div></div></div>
+    </div>
+    <div class="kpis" style="margin:0 0 14px">
+      <div class="card kpi"><small>Ahorro potencial mensual</small><b id="sMonthly">—</b></div>
+      <div class="card kpi"><small>Ahorro potencial anual</small><b id="sAnnual">—</b></div>
+    </div>
+    <div class="proj">
+      <div class="card kpi"><small>En 3 años</small><b id="s3">—</b></div>
+      <div class="card kpi"><small>En 5 años</small><b id="s5">—</b></div>
+      <div class="card kpi"><small>Te quedaría al año</small><b id="sRem">—</b></div>
+    </div>
+    <p class="disc" style="margin-top:12px">Proyección lineal con tus propios datos: no incluye intereses, inflación ni rendimientos. Es un ejemplo de ahorro potencial, no una recomendación financiera personalizada.</p>
+  </div>
+
+  <h3 style="margin-top:28px">¿Qué podrías hacer con ese dinero?</h3>
+  <div class="card">
+    <label for="goalName">Tu meta (opcional)</label>
+    <input type="text" id="goalName" maxlength="40" autocomplete="off" placeholder="Ej.: un viaje, un fondo de emergencia">
+    <div class="chips" aria-label="Ideas de meta (ejemplos ilustrativos)">
+      <button type="button" data-g="Un viaje">Un viaje</button><button type="button" data-g="Un fondo de emergencia">Fondo de emergencia</button>
+      <button type="button" data-g="Un curso">Un curso</button><button type="button" data-g="Una laptop">Una laptop</button>
+    </div>
+    <label for="goalAmt">¿Cuánto cuesta tu meta?</label>
+    <input type="text" id="goalAmt" inputmode="decimal" autocomplete="off" placeholder="Escribe el monto que tú definas">
+    <p class="err" id="goalErr" role="alert" style="margin-top:6px"></p>
+    <div class="goal-out" id="goalOut" role="status" aria-live="polite">Escribe el costo de tu meta para ver en cuánto tiempo podrías alcanzarla.</div>
+    <p class="disc" style="margin-top:8px">Las ideas son ejemplos ilustrativos; no incluyen precios. El monto lo defines tú.</p>
+  </div>
+
+  <h3 style="margin-top:28px">Comparte tu resultado</h3>
+  <div class="card">
+    <canvas id="preview" class="preview" aria-label="Vista previa de la imagen para compartir" role="img"></canvas>
+    <fieldset><legend>¿Qué mostrar en la imagen?</legend><div class="opts">
+      <label><input type="radio" name="smode" value="none" checked> Sin cifras personales</label>
+      <label><input type="radio" name="smode" value="savings"> Mi ahorro anual</label>
+      <label><input type="radio" name="smode" value="annual"> Mi gasto anual</label></div></fieldset>
+    <fieldset><legend>Formato</legend><div class="opts">
+      <label><input type="radio" name="sfmt" value="square" checked> Cuadrado 1080×1080</label>
+      <label><input type="radio" name="sfmt" value="story"> Historia 1080×1920</label></div></fieldset>
+    <p class="disc" id="shareHint">Por defecto no se incluye ninguna cifra tuya. La imagen se genera en tu dispositivo.</p>
+    <div class="share-btns">
+      <button type="button" class="btn small" id="shX">Compartir en X</button>
+      <button type="button" class="btn small" id="shWA">WhatsApp</button>
+      <button type="button" class="btn small" id="shNative" hidden>Compartir…</button>
+      <button type="button" class="btn small ghost" id="shCopy">Copiar enlace</button>
+      <button type="button" class="btn small green" id="shPng">Descargar PNG</button>
+    </div>
+    <p class="toast" id="toast" role="status" aria-live="polite"></p>
+  </div>
+
+  <div class="convert" style="margin-top:36px" id="convert">
+    <h2>Descubrir tus gastos es el primer paso. Controlarlos es el siguiente.</h2>
+    <p>Con Fivvy puedes registrar tus movimientos, organizar tus presupuestos, establecer metas de ahorro y controlar el progreso de tus deudas desde un solo lugar.</p>
+    <div class="shots" id="shots" hidden tabindex="0" role="region" aria-label="Capturas de la app Fivvy"></div>
+    <ul>
+      <li>Registro de ingresos y gastos</li><li>Historial de movimientos</li><li>Presupuestos personalizados</li>
+      <li>Metas de ahorro</li><li>Seguimiento de deudas con saldo pendiente actualizado con cada pago</li>
+    </ul>
+    <div class="cta-row">
+      <a class="btn green" href="/" id="ctaPrimary" data-cta="primary">Comienza a organizar tus finanzas</a>
+      <a class="btn ghost" href="/pricing.html" id="ctaSecondary" data-cta="learn">Conoce Fivvy</a>
+    </div>
+  </div>
+</div></section>
+
+<section class="edu" aria-labelledby="h-edu"><div class="wrap">
+  <h2 id="h-edu">¿Qué son los gastos hormiga y por qué importan?</h2>
+  <p>Los gastos hormiga son pequeños consumos frecuentes —un café, una comida a domicilio, una suscripción que casi no usas— que por separado parecen insignificantes. El problema aparece al sumarlos: repetidos cada día o cada semana, pueden representar una parte importante de tu presupuesto anual.</p>
+  <h3>Cómo se calcula</h3>
+  <p>Esta calculadora de gastos hormiga convierte cada gasto a su equivalente anual: diario × 365, semanal × 52, mensual × 12 y anual × 1. Con el total obtienes el promedio mensual y diario, y puedes simular cuánto ahorrarías reduciendo esos gastos un porcentaje que tú elijas.</p>
+  <h3>Cómo usar el resultado</h3>
+  <p>Ver el número completo ayuda a decidir qué hábitos merecen la pena y cuáles no. Para reducir gastos mensuales no hace falta eliminar todo: a veces basta con recortar una categoría. Después, el siguiente paso es llevar un control de tus gastos personales para saber si realmente estás ahorrando.</p>
+</div></section>
+
+<section class="faq" aria-labelledby="h-faq"><div class="wrap">
+  <h2 id="h-faq">Preguntas frecuentes</h2>
+  <details><summary>¿Qué son los gastos hormiga?</summary><p>Son pequeños gastos frecuentes, como un café, una entrega a domicilio o una suscripción, que individualmente parecen insignificantes pero que sumados durante el año pueden representar una cantidad considerable.</p></details>
+  <details><summary>¿Cómo calcula Money Leak mis gastos al año?</summary><p>Multiplica cada gasto según su frecuencia: diario por 365, semanal por 52, mensual por 12 y anual por 1. Luego suma todas las categorías.</p></details>
+  <details><summary>¿Los resultados son una recomendación financiera?</summary><p>No. Son proyecciones lineales con los datos que escribes, sin intereses ni inflación, pensadas como ejemplo de ahorro potencial. No constituyen asesoría ni recomendación financiera.</p></details>
+  <details><summary>¿Guardan los montos que escribo?</summary><p>No. Los cálculos se hacen en tu navegador. Los montos y las categorías no se envían a ningún servidor ni se guardan en tu dispositivo.</p></details>
+  <details><summary>¿Necesito registrarme o pagar?</summary><p>No. La herramienta es gratuita y no requiere registro ni tarjeta.</p></details>
+</div></section>
+</main>
+
+<footer class="site-footer"><div class="wrap">
+  <nav aria-label="Enlaces"><a href="/">Fivvy</a><a href="/pricing.html">Precios</a><a href="/privacy.html">Privacidad</a><a href="/terms.html">Términos</a><a href="/support.html">Soporte</a></nav>
+  <p style="margin:0">© Fivvy · Money Leak es una herramienta informativa y no ofrece asesoría ni recomendaciones financieras.</p>
+</div></footer>
+<script type="module" src="/tools/money-leak/app.js"></script>
+</body>
+</html>
