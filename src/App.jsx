@@ -286,6 +286,7 @@ const tr = (k,v) => {
   if(v) s = s.replace(/\{(\w+)\}/g,(m,n)=>v[n]!==undefined?v[n]:m);
   return s;
 };
+const pg = f => (LANG==="en" ? "/en/" : "/") + f + ".html";
 const dn = s => (LANG==="en" && DEMO) ? tr(s) : s;
 const an = a => (LANG==="en" && ["a1","a2","a3"].includes(a.id) && ["Efectivo","Banco","Tarjeta"].includes(a.name)) ? tr(a.name) : a.name;
 const detectLang = () => { const v = (()=>{try{return JSON.parse(localStorage.getItem("fivvy_lang"));}catch(e){return null;}})();
@@ -2002,11 +2003,11 @@ export default function App() {
           <div className="footer-top">
             <div className="footer-logo">fivvy<em>.</em></div>
             <div className="footer-links">
-              <a href="/pricing.html">{tr("Precios")}</a>
-              <a href="/support.html">{tr("Soporte")}</a>
-              <a href="/terms.html">{tr("Términos")}</a>
-              <a href="/privacy.html">{tr("Privacidad")}</a>
-              <a href="/refund.html">{tr("Reembolsos")}</a>
+              <a href={pg("pricing")}>{tr("Precios")}</a>
+              <a href={pg("support")}>{tr("Soporte")}</a>
+              <a href={pg("terms")}>{tr("Términos")}</a>
+              <a href={pg("privacy")}>{tr("Privacidad")}</a>
+              <a href={pg("refund")}>{tr("Reembolsos")}</a>
             </div>
           </div>
           <div className="footer-copy">{tr("© 2026 fivvy · Todos los derechos reservados")}</div>
@@ -2014,7 +2015,7 @@ export default function App() {
       </div>
 
       {/* Botón soporte */}
-      <a href="/support.html" className="support-btn" title={tr("Soporte")}>💬</a>
+      <a href={pg("support")} className="support-btn" title={tr("Soporte")}>💬</a>
 
       {/* MODALS */}
       {modal==="upgrade"&&<UpgradeModal onClose={()=>setModal(null)} onSuccess={()=>{setIsPro(true);setModal(null);if(demoMode)exitDemo();}}/>}
