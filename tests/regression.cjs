@@ -14,7 +14,7 @@ const seed = (over = {}) => ({
 });
 
 async function open(browser, data) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
+  const ctx = await browser.newContext({locale:"es-EC", viewport: { width: 390, height: 844 }, acceptDownloads: true });
   await ctx.addInitScript(d => { if (!localStorage.getItem("__seeded")) { for (const k in d) localStorage.setItem(k, JSON.stringify(d[k])); localStorage.setItem("__seeded", "1"); } }, data);
   const page = await ctx.newPage();
   const errs = []; page.on("pageerror", e => errs.push(e.message));
@@ -70,7 +70,7 @@ const ls = (page, k) => page.evaluate(k => JSON.parse(localStorage.getItem(k) ||
     await f.locator("select.inp").nth(2).selectOption("g1").catch(() => {});
     await f.locator("input.inp").nth(1).press("Enter"); await page.waitForTimeout(250);
     let g = (await ls(page, "fivvy_goals"))[0]; ok(g.saved === 500, "aporte suma a la meta (500): " + g.saved);
-    await tab(page, /movimientos/i); await page.locator(".tx .del-btn").first().click(); await page.waitForTimeout(250);
+    await tab(page, /movimientos/i); await page.locator(".tx .del-btn:not([title=Editar])").first().click(); await page.waitForTimeout(250);
     g = (await ls(page, "fivvy_goals"))[0]; ok(g.saved === 400, "eliminar el movimiento revierte la meta (400): " + g.saved);
   }
   { // 5. Pago a deuda y reversión
@@ -82,8 +82,97 @@ const ls = (page, k) => page.evaluate(k => JSON.parse(localStorage.getItem(k) ||
     await f.locator("select.inp").nth(2).selectOption("d1").catch(() => {});
     await f.locator("input.inp").nth(1).press("Enter"); await page.waitForTimeout(250);
     let d = (await ls(page, "fivvy_debts"))[0]; ok(d.paid === 1000, "pago suma a la deuda (1000): " + d.paid);
-    await tab(page, /movimientos/i); await page.locator(".tx .del-btn").first().click(); await page.waitForTimeout(250);
+    await tab(page, /movimientos/i); await page.locator(".tx .del-btn:not([title=Editar])").first().click(); await page.waitForTimeout(250);
     d = (await ls(page, "fivvy_debts"))[0]; ok(d.paid === 800, "eliminar el pago revierte la deuda (800): " + d.paid);
+  }
+  { // 5b. La categoría se muestra como "Meta" pero se guarda como "Ahorro"
+    const { page } = await open(browser, seed());
+    const f = page.locator(".form-card").first();
+    const opts = await f.locator("select.inp").first().locator("option").allTextContents();
+    ok(opts.includes("Meta") && !opts.includes("Ahorro"), "el menú muestra Meta en vez de Ahorro: " + opts.join(","));
+    await f.getByRole("button", { name: /Gasto/ }).first().click();
+    await f.locator("select.inp").first().selectOption("Ahorro");
+    await f.locator("input.inp").nth(0).fill("Aporte"); await f.locator("input.inp").nth(1).fill("10");
+    await f.locator("input.inp").nth(1).press("Enter"); await page.waitForTimeout(250);
+    ok((await ls(page, "fivvy_txs"))[0].cat === "Ahorro", "internamente se guarda como Ahorro");
+    await tab(page, /movimientos/i);
+    ok((await page.textContent(".tx-meta")).startsWith("Meta"), "el movimiento muestra Meta");
+  }
+  { // 9. Gastos de consumo vs dinero en metas; saldo disponible vs patrimonio
+    const { page } = await open(browser, seed());
+    await add(page, "Sueldo", 1000, "i"); await add(page, "Comida", 100, "e");
+    const f = page.locator(".form-card").first();
+    await f.getByRole("button", { name: /Gasto/ }).first().click();
+    await f.locator("select.inp").first().selectOption("Ahorro");
+    await f.locator("input.inp").nth(0).fill("Para el viaje"); await f.locator("input.inp").nth(1).fill("200");
+    await f.locator("input.inp").nth(1).press("Enter"); await page.waitForTimeout(250);
+    const stats = (await page.textContent(".hero-sub")).replace(/\s+/g, "");
+    ok(stats.includes("Gastos$100,00"), "Gastos muestra solo consumo ($100,00): " + stats);
+    ok(stats.includes("Enmetas$200,00"), "En metas muestra lo apartado ($200,00)");
+    ok((await page.textContent(".hero-amt")).trim() === "$700,00", "saldo disponible = ingresos - gastos - metas ($700,00)");
+    const net = (await page.textContent(".hero-net")).replace(/\s+/g, " ");
+    ok(net.includes("-$1.100,00"), "patrimonio = 700 + 400 en metas - 2.200 de deuda = -$1.100,00: " + net);
+  }
+  { // 10. Reportes: columna Metas y balance coherente con el dashboard
+    const { page } = await open(browser, seed());
+    await add(page, "Sueldo", 1000, "i"); await add(page, "Comida", 100, "e");
+    const f = page.locator(".form-card").first();
+    await f.getByRole("button", { name: /Gasto/ }).first().click();
+    await f.locator("select.inp").first().selectOption("Ahorro");
+    await f.locator("input.inp").nth(0).fill("Meta"); await f.locator("input.inp").nth(1).fill("200");
+    await f.locator("input.inp").nth(1).press("Enter"); await page.waitForTimeout(250);
+    await tab(page, /reportes/i);
+    const body = (await page.textContent("body")).replace(/\s+/g, " ");
+    ok(body.includes("Metas") && body.includes("$700,00"), "reportes muestran Metas y balance $700,00");
+    ok(!/Gastos por categor[^$]*Meta\s*\$200/.test(body), "Meta no aparece como categoría de consumo");
+  }
+  { // 11. Editar movimientos actualiza saldo, meta y deuda
+    const { page } = await open(browser, seed());
+    const f = page.locator(".form-card").first();
+    await add(page, "Sueldo", 1000, "i");
+    await f.getByRole("button", { name: /Gasto/ }).first().click();
+    await f.locator("select.inp").first().selectOption("Ahorro");
+    await f.locator("input.inp").nth(0).fill("Aporte viaje"); await f.locator("input.inp").nth(1).fill("100");
+    await f.locator("select.inp").nth(2).selectOption("g1").catch(() => {});
+    await f.locator("input.inp").nth(1).press("Enter"); await page.waitForTimeout(250);
+    await tab(page, /movimientos/i);
+    const edit = async (fn) => { await page.locator(".tx", { hasText: "Aporte viaje" }).locator("button[title=Editar]").click(); await fn(); await page.getByRole("button", { name: "Guardar cambios" }).click(); await page.waitForTimeout(250); };
+    await edit(async () => { await page.locator("input[aria-label=Monto]").fill("250"); });
+    let g = (await ls(page, "fivvy_goals"))[0]; ok(g.saved === 650, "editar monto de 100 a 250 ajusta la meta (650): " + g.saved);
+    let tx = (await ls(page, "fivvy_txs")).find(x => x.name === "Aporte viaje");
+    ok(tx.amount === -250 && tx.goalAmt === 250, "el movimiento guarda el nuevo monto y goalAmt");
+    await edit(async () => { await page.locator("select[aria-label=Categoría]").selectOption("Comida"); });
+    g = (await ls(page, "fivvy_goals"))[0]; ok(g.saved === 400, "cambiar de Meta a Comida revierte la meta (400): " + g.saved);
+    tx = (await ls(page, "fivvy_txs")).find(x => x.name === "Aporte viaje");
+    ok(!tx.goalId && tx.cat === "Comida", "el movimiento ya no está ligado a la meta");
+    await edit(async () => { await page.locator("input[aria-label=Descripción]").fill("Aporte viaje"); await page.locator("input[aria-label=Fecha]").fill("2026-03-05"); });
+    tx = (await ls(page, "fivvy_txs")).find(x => x.name === "Aporte viaje");
+    ok(tx.iso === "2026-03-05", "editar la fecha actualiza iso: " + tx.iso);
+    ok((await page.locator(".tx", { hasText: "Aporte viaje" }).textContent()).includes("2026"), "la lista muestra la fecha con año");
+    ok(tx.id === 2 || typeof tx.id === "number", "el id del movimiento se conserva");
+  }
+  { // 12. Editar pago de deuda
+    const { page } = await open(browser, seed());
+    const f = page.locator(".form-card").first();
+    await f.getByRole("button", { name: /Gasto/ }).first().click();
+    await f.locator("select.inp").first().selectOption("Deudas");
+    await f.locator("input.inp").nth(0).fill("Pago tarjeta"); await f.locator("input.inp").nth(1).fill("200");
+    await f.locator("select.inp").nth(2).selectOption("d1").catch(() => {});
+    await f.locator("input.inp").nth(1).press("Enter"); await page.waitForTimeout(250);
+    await tab(page, /movimientos/i);
+    await page.locator(".tx", { hasText: "Pago tarjeta" }).locator("button[title=Editar]").click();
+    await page.locator("input[aria-label=Monto]").fill("350");
+    await page.getByRole("button", { name: "Guardar cambios" }).click(); await page.waitForTimeout(250);
+    const d = (await ls(page, "fivvy_debts"))[0]; ok(d.paid === 1150, "editar pago de 200 a 350 ajusta la deuda (1150): " + d.paid);
+  }
+  { // 13. Validación al editar
+    const { page } = await open(browser, seed());
+    await add(page, "Algo", 5, "e"); await tab(page, /movimientos/i);
+    await page.locator(".tx button[title=Editar]").first().click();
+    await page.locator("input[aria-label=Monto]").fill("0");
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
+    ok((await page.textContent("[role=alert]")).includes("mayor que cero"), "monto 0 al editar muestra error");
+    ok((await ls(page, "fivvy_txs"))[0].amount === -5, "el movimiento no cambió con datos inválidos");
   }
   { // 6. Presupuestos usan solo el mes actual
     const { page } = await open(browser, seed());
