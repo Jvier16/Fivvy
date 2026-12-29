@@ -2,6 +2,298 @@ import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 
 const CHECKOUT_URL = "https://fivvyapp.gumroad.com/l/fivvy-pro";
 
+// ── IDIOMA (ES/EN) ────────────────────────────────────────────────
+// El texto en español es la clave; si falta la traducción al inglés se muestra el español.
+// LANG se actualiza en cada render de App para que todos los componentes usen el idioma activo.
+let LANG = "es";
+let DEMO = false;   // los nombres de los datos de ejemplo se traducen solo en modo demostración
+const EN = {
+"$9.99/mes": "$9.99/mo",
+"$95.88/año": "$95.88/yr",
+"/mes": "/mo",
+"/mes, facturado anual": "/mo, billed annually",
+"/siempre": "/forever",
+"+ Agregar": "+ Add",
+"+ Ahorrar": "+ Save",
+"+ Nueva cuenta": "+ New account",
+"+ Nueva deuda": "+ New debt",
+"+ Nueva meta": "+ New goal",
+"+ Nuevo": "+ New",
+"Acreedor (ej: Banco, familiar)": "Creditor (e.g. Bank, family)",
+"Activar Pro": "Activate Pro",
+"Agregar movimiento": "Add transaction",
+"Ahorras $24.00/año": "You save $24.00/yr",
+"Al guardar se actualizan el saldo, los presupuestos, la meta y la deuda asociados. Para pasar de gasto a ingreso, elimina el movimiento y créalo de nuevo.": "Saving updates the balance, budgets, goal and debt linked to this transaction. To change an expense into income, delete it and create it again.",
+"Anual": "Annual",
+"Anual — 20% off": "Annual — 20% off",
+"Balance": "Balance",
+"Balance total": "Total balance",
+"Cancelar": "Cancel",
+"Categoría": "Category",
+"Cerrar": "Close",
+"Cerrar sesión": "Sign out",
+"Comparativa mes a mes": "Month-over-month comparison",
+"Completada": "Completed",
+"Con el Plan Pro puedes asignar tus ahorros a una meta.": "With the Pro plan you can assign your savings to a goal.",
+"Con el Plan Pro puedes asignar tus pagos a una deuda.": "With the Pro plan you can assign your payments to a debt.",
+"Confirmar suscripción": "Confirm subscription",
+"Continuar": "Continue",
+"Continuar gratis": "Continue for free",
+"Continuar →": "Continue →",
+"Contraseña (mínimo 6 caracteres)": "Password (at least 6 characters)",
+"Contraseña nueva (mínimo 6 caracteres)": "New password (at least 6 characters)",
+"Correo": "Email",
+"Correo o contraseña incorrectos.": "Incorrect email or password.",
+"Crea una cuenta o inicia sesión para ver tus datos en el celular y en la computadora. Con la sincronización activa, tus datos se guardan en nuestros servidores seguros.": "Create an account or sign in to see your data on your phone and computer. With sync on, your data is stored on our secure servers.",
+"Crea una meta en la pestaña Metas para asignarle tus ahorros.": "Create a goal in the Goals tab to assign your savings to it.",
+"Crear cuenta": "Create account",
+"Cuenta": "Account",
+"Cuentas múltiples": "Multiple accounts",
+"Cuota": "Payment",
+"Cuota mensual ($)": "Monthly payment ($)",
+"Cuotas mensuales": "Monthly payments",
+"Dashboard": "Dashboard",
+"Descargar un respaldo de tus datos (JSON)": "Download a backup of your data (JSON)",
+"Descripción": "Description",
+"Descuento": "Discount",
+"Deuda": "Debt",
+"Deuda total ($)": "Total debt ($)",
+"Deuda total pendiente": "Total outstanding debt",
+"Deudas y préstamos": "Debts and loans",
+"Editar": "Edit",
+"Editar deuda": "Edit debt",
+"Editar meta": "Edit goal",
+"Editar movimiento": "Edit transaction",
+"El enlace venció. Pide uno nuevo desde ☁ Nube.": "The link has expired. Request a new one from ☁ Cloud.",
+"El monto debe ser mayor que cero.": "The amount must be greater than zero.",
+"Elige una contraseña distinta a la anterior.": "Choose a password different from the previous one.",
+"Eliminar presupuesto": "Delete budget",
+"Empezar con mis datos": "Start with my data",
+"En metas": "In goals",
+"Enviando…": "Sending…",
+"Enviar enlace": "Send link",
+"Escribe el correo de tu cuenta y te enviaremos un enlace para crear una contraseña nueva.": "Enter your account email and we'll send you a link to create a new password.",
+"Escribe tu clave de licencia completa.": "Enter your full license key.",
+"Escribe tu correo.": "Enter your email.",
+"Escribe un correo válido y una contraseña de al menos 6 caracteres.": "Enter a valid email and a password of at least 6 characters.",
+"Escribe un correo válido.": "Enter a valid email.",
+"Escribe una descripción.": "Enter a description.",
+"Ese correo ya tiene cuenta. Inicia sesión.": "That email already has an account. Sign in.",
+"Estás viendo datos de ejemplo. Prueba agregando un gasto ficticio": "You're viewing sample data. Try adding a fictional expense",
+"Exportar Excel": "Export Excel",
+"Exportar PDF": "Export PDF",
+"Exportar a PDF": "Export to PDF",
+"Faltan {a}": "{a} to go",
+"Fecha": "Date",
+"Filtros y búsqueda": "Filters and search",
+"Gasto": "Expense",
+"Gastos": "Expenses",
+"Gastos por categoría": "Expenses by category",
+"Gastos vs mes ant.": "Expenses vs prev. month",
+"Generado el": "Generated on",
+"General": "General",
+"Guardando…": "Saving…",
+"Guardar": "Save",
+"Guardar cambios": "Save changes",
+"Guardar contraseña": "Save password",
+"Guardar deuda": "Save debt",
+"Guardar meta": "Save goal",
+"Hazte Pro": "Go Pro",
+"Ingreso": "Income",
+"Ingresos": "Income",
+"Iniciar sesión": "Sign in",
+"La contraseña debe tener al menos 6 caracteres.": "The password must be at least 6 characters.",
+"Las contraseñas no coinciden.": "Passwords do not match.",
+"Limpiar filtros ✕": "Clear filters ✕",
+"Listo, tu contraseña se cambió. Ahora inicia sesión con ella desde el botón ☁ Nube.": "Done, your password was changed. Now sign in with it from the ☁ Cloud button.",
+"Límite mensual (USD)": "Monthly limit (USD)",
+"Mejorar": "Upgrade",
+"Mensual": "Monthly",
+"Mes": "Month",
+"Meta": "Goal",
+"Meta total ($)": "Target amount ($)",
+"Metas": "Goals",
+"Metas de ahorro": "Savings goals",
+"Mis cuentas": "My accounts",
+"Monto": "Amount",
+"Movimientos": "Transactions",
+"Movimientos por cuenta": "Transactions by account",
+"No pudimos conectar. Intenta de nuevo.": "We couldn't connect. Try again.",
+"No pudimos conectar. Revisa tu internet e intenta de nuevo.": "We couldn't connect. Check your internet and try again.",
+"No se pudo completar. Intenta de nuevo.": "Couldn't complete the request. Try again.",
+"No se pudo conectar con la nube.": "Couldn't connect to the cloud.",
+"No se pudo sincronizar. Se reintentará con el próximo cambio.": "Couldn't sync. It will retry with the next change.",
+"Nombre (ej: Tarjeta Visa)": "Name (e.g. Visa card)",
+"Nombre de la cuenta": "Account name",
+"Nombre de la meta": "Goal name",
+"Nueva contraseña": "New password",
+"Nueva cuenta": "New account",
+"Nueva deuda / préstamo": "New debt / loan",
+"Nueva meta de ahorro": "New savings goal",
+"Pagada": "Paid off",
+"Pagado": "Paid",
+"Patrimonio neto": "Net worth",
+"Pega la clave de licencia que te llegó por correo después de pagar.": "Paste the license key you received by email after paying.",
+"Plan": "Plan",
+"Precio": "Price",
+"Precios": "Pricing",
+"Privacidad": "Privacy",
+"Recientes": "Recent",
+"Reembolsos": "Refunds",
+"Reemplaza lo que hay en este dispositivo.": "Replaces what is on this device.",
+"Reemplaza lo que hay en la nube.": "Replaces what is in the cloud.",
+"Registra una deuda en la pestaña Deudas para asignarle tus pagos.": "Add a debt in the Debts tab to assign your payments to it.",
+"Registrar pago": "Record payment",
+"Repite la contraseña": "Repeat the password",
+"Reporte generado a partir de los datos que registraste en fivvy. No constituye asesoría financiera.": "Report generated from the data you recorded in fivvy. It is not financial advice.",
+"Reportes con gráficas": "Reports with charts",
+"Reportes y PDF": "Reports and PDF",
+"Resumen": "Summary",
+"Revisa tu correo para confirmar la cuenta y luego inicia sesión.": "Check your email to confirm your account, then sign in.",
+"Saldo disponible + ahorrado en metas − deudas pendientes": "Available balance + saved in goals − outstanding debts",
+"Sesión iniciada como": "Signed in as",
+"Sin contratos · cancela cuando quieras": "No contracts · cancel anytime",
+"Sin gastos en este mes": "No expenses this month",
+"Sincronizado": "Synced",
+"Sincronizando…": "Syncing…",
+"Sincronizar ahora": "Sync now",
+"Soporte": "Support",
+"Subir los datos de este dispositivo": "Upload this device's data",
+"Superada por {a}": "Exceeded by {a}",
+"Tasa anual (%)": "Annual rate (%)",
+"Te enviamos un enlace a tu correo. Ábrelo desde este mismo dispositivo para crear una contraseña nueva. Revisa también spam.": "We sent a link to your email. Open it on this same device to create a new password. Check spam too.",
+"Todas": "All",
+"Todo Free": "Everything in Free",
+"Todos": "All",
+"Total gastado": "Total spent",
+"Total hoy": "Total today",
+"Tu cuenta ya tiene datos guardados en la nube. ¿Cuáles quieres conservar?": "Your account already has data saved in the cloud. Which do you want to keep?",
+"Tu navegador bloqueó la ventana. Permite las ventanas emergentes e intenta de nuevo.": "Your browser blocked the window. Allow pop-ups and try again.",
+"Tu sesión venció. Inicia sesión de nuevo.": "Your session expired. Sign in again.",
+"Tu suscripción está activa.": "Your subscription is active.",
+"Tus movimientos, cuentas, metas, deudas y presupuestos se guardan en tu cuenta y se actualizan en todos tus dispositivos donde inicies sesión.": "Your transactions, accounts, goals, debts and budgets are saved to your account and updated on every device where you sign in.",
+"Términos": "Terms",
+"Un momento…": "One moment…",
+"Usar los datos de mi cuenta": "Use my account's data",
+"Ver planes →": "See plans →",
+"Verificando…": "Verifying…",
+"Ya ahorrado ($)": "Already saved ($)",
+"Ya pagado ($)": "Already paid ($)",
+"Ya pagué, ingresar mi clave": "I already paid, enter my key",
+"Ya tengo una clave de licencia": "I already have a license key",
+"anual": "annual",
+"aún no tienes presupuestos": "you have no budgets yet",
+"cerca del límite": "close to the limit",
+"clave de licencia": "license key",
+"fivvy-movimientos": "fivvy-transactions",
+"fivvy-reporte": "fivvy-report",
+"fivvy-respaldo": "fivvy-backup",
+"fivvy. · Movimientos": "fivvy. · Transactions",
+"fivvy. · Reporte": "fivvy. · Report",
+"fivvy. · Reporte de movimientos": "fivvy. · Transactions report",
+"mensual": "monthly",
+"movimientos": "transactions",
+"registra movimientos para ver tus reportes": "record transactions to see your reports",
+"registros": "records",
+"saldo + metas − deudas": "balance + goals − debts",
+"sin deudas registradas": "no debts recorded",
+"sin gastos en este mes": "no expenses this month",
+"sin metas aún": "no goals yet",
+"sin movimientos": "no transactions",
+"sin resultados": "no results",
+"te pasaste del límite": "over the limit",
+"toca “+ Nuevo” para crear el primero": "tap “+ New” to create the first one",
+"{a} ahorrado de {b}": "{a} saved of {b}",
+"{a} de más": "{a} extra",
+"¡Bienvenido a Pro!": "Welcome to Pro!",
+"© 2026 fivvy · Todos los derechos reservados": "© 2026 fivvy · All rights reserved",
+"¿Cuánto agregar al ahorro?": "How much to add to savings?",
+"¿Cuánto pagaste?": "How much did you pay?",
+"¿Eliminar la deuda \"{n}\"?": "Delete the debt \"{n}\"?",
+"¿Eliminar la meta \"{n}\"? Los movimientos ya registrados no se borran.": "Delete the goal \"{n}\"? Transactions already recorded are not deleted.",
+"¿No te llegó? Revisa spam o escríbenos a soporte@fivvy.it.com.": "Didn't get it? Check spam or write to us at soporte@fivvy.it.com.",
+"¿Olvidaste tu contraseña?": "Forgot your password?",
+"← Volver": "← Back",
+"☁ Nube": "☁ Cloud",
+"☁ Sincronización": "☁ Sync",
+"⬇ Excel": "⬇ Excel",
+"⬇ Reporte en Excel": "⬇ Excel report",
+"⬇ Reporte en PDF": "⬇ PDF report",
+"⬇ Respaldo": "⬇ Backup",
+"🎯 Sin meta asignada": "🎯 No goal assigned",
+"🎯 ¿A qué meta va este ahorro? (opcional)": "🎯 Which goal is this saving for? (optional)",
+"💳 Sin deuda asignada": "💳 No debt assigned",
+"💳 ¿A qué deuda va este pago? (opcional)": "💳 Which debt is this payment for? (optional)",
+"🔍 Buscar movimientos...": "🔍 Search transactions...",
+"Inicio": "Home",
+"Tipo": "Type",
+"% del total": "% of total",
+"Gastos vs mes anterior": "Expenses vs previous month",
+"Cuentas": "Accounts",
+"Presupuesto": "Budget",
+"Deudas": "Debts",
+"Reportes": "Reports",
+"Presupuesto · este mes": "Budget · this month",
+"Presupuestado": "Budgeted",
+"Gastado": "Spent",
+"Nuevo presupuesto": "New budget",
+"Presupuesto: {c}": "Budget: {c}",
+"Pagarás en una página segura de Gumroad. Elige allí el plan {p}.": "You'll pay on a secure Gumroad page. Choose the {p} plan there.",
+"Al terminar recibirás por correo tu": "When you finish you'll receive your",
+"; vuelve aquí y pégala para activar Pro.": "by email; come back here and paste it to activate Pro.",
+"Ir a pagar": "Go pay",
+"Sin contratos": "No contracts",
+"Presupuestos": "Budgets",
+"Idioma": "Language",
+"Dashboard ": "Dashboard",
+"Movimientos ": "Transactions",
+"Filtros y búsqueda ": "Filters and search",
+"Comida": "Food",
+"Transporte": "Transport",
+"Ocio": "Leisure",
+"Salud": "Health",
+"Servicios": "Utilities",
+"Ropa": "Clothing",
+"Ahorro": "Goal",
+"Otro": "Other",
+"Salario": "Salary",
+"Freelance": "Freelance",
+"Ventas": "Sales",
+"Bono": "Bonus",
+"Regalo": "Gift",
+"Efectivo": "Cash",
+"Banco": "Bank",
+"Tarjeta": "Card",
+"Mercado": "Groceries",
+"Bus": "Bus",
+"Restaurante": "Restaurant",
+"Spotify": "Spotify",
+"Fondo emergencia": "Emergency fund",
+"Vacaciones": "Vacation",
+"Tarjeta Banco": "Bank card",
+"Préstamo auto": "Car loan",
+"Familiar": "Family member",
+"Método no permitido.": "Method not allowed.",
+"Clave de licencia no válida.": "Invalid license key.",
+"No encontramos esa clave. Revisa que esté completa.": "We couldn't find that key. Check that it is complete.",
+"No pudimos validar la clave en este momento. Intenta de nuevo.": "We couldn't validate the key right now. Try again.",
+"Esta suscripción ya no está activa.": "This subscription is no longer active.",
+"No pudimos conectar con el servicio de pagos. Intenta de nuevo.": "We couldn't connect to the payment service. Try again.",
+"No pudimos validar esa clave.": "We couldn't validate that key."
+};
+const tr = (k,v) => {
+  let s = (LANG==="en" && EN[k]!==undefined) ? EN[k] : k;
+  if(v) s = s.replace(/\{(\w+)\}/g,(m,n)=>v[n]!==undefined?v[n]:m);
+  return s;
+};
+const pg = f => (LANG==="en" ? "/en/" : "/") + f + ".html";
+const dn = s => (LANG==="en" && DEMO) ? tr(s) : s;
+const an = a => (LANG==="en" && ["a1","a2","a3"].includes(a.id) && ["Efectivo","Banco","Tarjeta"].includes(a.name)) ? tr(a.name) : a.name;
+const detectLang = () => { const v = (()=>{try{return JSON.parse(localStorage.getItem("fivvy_lang"));}catch(e){return null;}})();
+  if(v==="en"||v==="es") return v;
+  return String((typeof navigator!=="undefined"&&navigator.language)||"es").toLowerCase().startsWith("en") ? "en" : "es"; };
+
+
 const FONTS = `@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');`;
 
 const CSS = `
@@ -20,6 +312,7 @@ body{background:var(--paper);color:var(--ink);font-family:var(--font);min-height
 .logo em{font-style:normal;font-weight:300;color:var(--muted)}
 .badge{font-family:var(--mono);font-size:.65rem;letter-spacing:1.5px;text-transform:uppercase;padding:.3rem .65rem;border:1px solid var(--line);border-radius:2px;color:var(--muted)}
 .badge.pro{border-color:var(--gold);color:var(--gold);background:rgba(184,134,11,.06)}
+.lang-toggle{display:flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}.lang-toggle button{background:none;border:none;padding:.3rem .5rem;font-family:var(--mono);font-size:.65rem;cursor:pointer;color:var(--muted)}.lang-toggle button.on{background:var(--ink);color:var(--paper)}
 .demo-note{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.35rem .75rem;background:#f4efdf;border:1px solid #e6dcb8;border-left:3px solid var(--gold);border-radius:3px;padding:.55rem .8rem;margin-bottom:.75rem;font-size:.78rem;line-height:1.45;color:#5c4a12}
 .demo-note button{background:none;border:none;padding:0;font-family:var(--font);font-size:.74rem;font-weight:600;color:#5c4a12;text-decoration:underline;cursor:pointer;white-space:nowrap}
 .btn-upgrade{background:var(--ink);color:var(--paper);border:none;border-radius:3px;padding:.4rem .85rem;font-family:var(--font);font-size:.8rem;font-weight:600;cursor:pointer}
@@ -232,13 +525,14 @@ function initData() {
   return {demo:false, txs, goals:strip(sGoals,SEED_GOALS), debts:strip(sDebts,SEED_DEBTS), nextId};
 }
 
-const fmt    = n => "$" + Math.abs(n).toLocaleString("es-EC",{minimumFractionDigits:2,maximumFractionDigits:2});
+const LOC = () => LANG==="en" ? "en-US" : "es-EC";
+const fmt    = n => "$" + Math.abs(n).toLocaleString(LOC(),{minimumFractionDigits:2,maximumFractionDigits:2});
 // Saldos: muestra el signo "-" explícitamente (además del color rojo). Redondea a centavos para no mostrar "-$0,00".
 const fmtS   = n => (Math.round(n*100)<0?"-":"") + fmt(n);
 // Porcentajes: con un decimal cuando el avance es menor a 1 % (0,4 % no debe verse como 0 %).
 const pctTxt = p => (p>0&&p<1) ? (Math.round(p*10)/10 || 0.1).toString().replace(".",",") : p.toFixed(0);
 // El valor interno de la categoría sigue siendo "Ahorro" (compatibilidad con datos y sincronización); solo cambia lo que se muestra.
-const catLabel = c => c==="Ahorro" ? "Meta" : c;
+const catLabel = c => c==="Ahorro" ? tr("Meta") : tr(c);
 const catColor = c => CATS[c] ?? INCOME_CATS[c] ?? "#7f8c8d";
 const MESES = {ene:0,jan:0,feb:1,mar:2,abr:3,apr:3,may:4,jun:5,jul:6,ago:7,aug:7,sep:8,set:8,oct:9,nov:10,dic:11,dec:11};
 // Fecha ISO (AAAA-MM-DD) de un movimiento; los antiguos solo tienen "05 dic" y se asume el año actual
@@ -253,10 +547,10 @@ const txISO = t => {
 const showDate = t => {
   const iso = txISO(t);
   if(!iso) return t.date;
-  return new Date(iso+"T12:00:00").toLocaleDateString("es-EC",{day:"2-digit",month:"short",year:"numeric"}).replace(/[.,]/g,"").replace(/\s+de\s+/g," ");
+  return new Date(iso+"T12:00:00").toLocaleDateString(LOC(),{day:"2-digit",month:"short",year:"numeric"}).replace(/[.,]/g,"").replace(/\s+de\s+/g," ");
 };
 const todayISO = () => new Date().toISOString().split("T")[0];
-const fmtDate  = iso => new Date(iso+"T12:00:00").toLocaleDateString("es-EC",{day:"2-digit",month:"short"});
+const fmtDate  = iso => new Date(iso+"T12:00:00").toLocaleDateString(LOC(),{day:"2-digit",month:"short"});
 
 const save = (k,v) => { try{localStorage.setItem(k,JSON.stringify(v));}catch(e){} };
 const load = (k,d) => { try{const v=localStorage.getItem(k);return v!==null?JSON.parse(v):d;}catch(e){return d;} };
@@ -332,22 +626,22 @@ function downloadBlob(blob,name){const url=URL.createObjectURL(blob);const a=doc
 const tint = (hex,p=.82) => { const n=parseInt(hex.replace("#",""),16); const m=c=>Math.round(c+(255-c)*p).toString(16).padStart(2,"0"); return (m(n>>16)+m((n>>8)&255)+m(n&255)).toUpperCase(); };
 const X_HEAD = {b:1,color:"FFFFFF",fill:"0F0F0F",al:"center",border:1};
 const X_GREEN = "1A7A4A", X_RED = "C0392B";
-const genDate = () => new Date().toLocaleDateString("es-EC",{day:"2-digit",month:"long",year:"numeric"});
+const genDate = () => new Date().toLocaleDateString(LOC(),{day:"2-digit",month:"long",year:"numeric"});
 
 function movimientosSheet(txs, accounts) {
   const inc = txs.filter(t=>t.type==="i").reduce((s,t)=>s+Math.abs(t.amount),0);
   const exp = txs.filter(t=>t.type==="e"&&t.cat!=="Ahorro").reduce((s,t)=>s+Math.abs(t.amount),0);
   const sav = txs.filter(t=>t.type==="e"&&t.cat==="Ahorro").reduce((s,t)=>s+Math.abs(t.amount),0);
   const rows = [
-    [{v:"fivvy. · Movimientos",s:{b:1,sz:16}}],
-    [{v:"Generado el "+genDate(),s:{color:"8A8680"}}],
+    [{v:tr("fivvy. · Movimientos"),s:{b:1,sz:16}}],
+    [{v:tr("Generado el")+" "+genDate(),s:{color:"8A8680"}}],
     [],
-    [{v:"Ingresos",s:{b:1,fill:tint(X_GREEN,.85),border:1}},{v:inc,s:{b:1,color:X_GREEN,fill:tint(X_GREEN,.85),fmt:"money",border:1}}],
-    [{v:"Gastos",s:{b:1,fill:tint(X_RED,.85),border:1}},{v:-exp,s:{b:1,color:X_RED,fill:tint(X_RED,.85),fmt:"money",border:1}}],
-    [{v:"Metas",s:{b:1,fill:tint("B8860B",.85),border:1}},{v:-sav,s:{b:1,color:"B8860B",fill:tint("B8860B",.85),fmt:"money",border:1}}],
-    [{v:"Balance",s:{b:1,fill:"EEECEA",border:1}},{v:inc-exp-sav,s:{b:1,color:inc-exp-sav<0?X_RED:X_GREEN,fill:"EEECEA",fmt:"money",border:1}}],
+    [{v:tr("Ingresos"),s:{b:1,fill:tint(X_GREEN,.85),border:1}},{v:inc,s:{b:1,color:X_GREEN,fill:tint(X_GREEN,.85),fmt:"money",border:1}}],
+    [{v:tr("Gastos"),s:{b:1,fill:tint(X_RED,.85),border:1}},{v:-exp,s:{b:1,color:X_RED,fill:tint(X_RED,.85),fmt:"money",border:1}}],
+    [{v:tr("Metas"),s:{b:1,fill:tint("B8860B",.85),border:1}},{v:-sav,s:{b:1,color:"B8860B",fill:tint("B8860B",.85),fmt:"money",border:1}}],
+    [{v:tr("Balance"),s:{b:1,fill:"EEECEA",border:1}},{v:inc-exp-sav,s:{b:1,color:inc-exp-sav<0?X_RED:X_GREEN,fill:"EEECEA",fmt:"money",border:1}}],
     [],
-    ["Fecha","Descripción","Categoría","Cuenta","Tipo","Monto"].map(h=>({v:h,s:X_HEAD})),
+    ["Fecha","Descripción","Categoría","Cuenta","Tipo","Monto"].map(h=>({v:tr(h),s:X_HEAD})),
   ];
   [...txs].sort((a,b)=>txISO(b).localeCompare(txISO(a))).forEach(t=>{
     const isInc = t.type==="i", iso = txISO(t), c = catColor(t.cat);
@@ -355,16 +649,16 @@ function movimientosSheet(txs, accounts) {
       iso?{v:iso,date:1,s:{fmt:"date",border:1,al:"center"}}:{v:t.date||"",s:{border:1,al:"center"}},
       {v:t.name,s:{border:1}},
       {v:catLabel(t.cat),s:{border:1,b:1,color:c.replace("#",""),fill:tint(c)}},
-      {v:accounts.find(a=>a.id===t.accountId)?.name ?? "General",s:{border:1}},
-      {v:isInc?"Ingreso":"Gasto",s:{border:1,al:"center",b:1,color:isInc?X_GREEN:X_RED,fill:tint(isInc?X_GREEN:X_RED,.88)}},
+      {v:accounts.find(a=>a.id===t.accountId)?.name ?? tr("General"),s:{border:1}},
+      {v:isInc?tr("Ingreso"):tr("Gasto"),s:{border:1,al:"center",b:1,color:isInc?X_GREEN:X_RED,fill:tint(isInc?X_GREEN:X_RED,.88)}},
       {v:isInc?Math.abs(t.amount):-Math.abs(t.amount),s:{border:1,fmt:"money",color:isInc?X_GREEN:X_RED}},
     ]);
   });
-  return {name:"Movimientos",widths:[14,32,16,16,12,16],rows,merges:["A1:F1"],heights:{0:28}};
+  return {name:tr("Movimientos"),widths:[14,32,16,16,12,16],rows,merges:["A1:F1"],heights:{0:28}};
 }
 
 function exportExcel(txs, accounts) {
-  downloadBlob(buildXlsx([movimientosSheet(txs,accounts)]),"fivvy-movimientos.xlsx");
+  downloadBlob(buildXlsx([movimientosSheet(txs,accounts)]),tr("fivvy-movimientos")+".xlsx");
 }
 
 function exportReportXLSX(byMonth, cur, monthLongFn, txs, accounts) {
@@ -372,11 +666,11 @@ function exportReportXLSX(byMonth, cur, monthLongFn, txs, accounts) {
   const tot = byMonth[cur].e || 1;
   const cap = t => t.charAt(0).toUpperCase()+t.slice(1);
   const rows = [
-    [{v:"fivvy. · Reporte",s:{b:1,sz:16}}],
-    [{v:"Generado el "+genDate(),s:{color:"8A8680"}}],
+    [{v:tr("fivvy. · Reporte"),s:{b:1,sz:16}}],
+    [{v:tr("Generado el")+" "+genDate(),s:{color:"8A8680"}}],
     [],
-    [{v:"Gastos por categoría · "+cap(monthLongFn(cur)),s:{b:1,sz:13}}],
-    ["Categoría","Monto","% del total"].map(h=>({v:h,s:X_HEAD})),
+    [{v:tr("Gastos por categoría")+" · "+cap(monthLongFn(cur)),s:{b:1,sz:13}}],
+    ["Categoría","Monto","% del total"].map(h=>({v:tr(h),s:X_HEAD})),
   ];
   Object.entries(byMonth[cur].cats).sort((a,b)=>b[1]-a[1]).forEach(([c,v])=>{
     const col = catColor(c);
@@ -387,13 +681,13 @@ function exportReportXLSX(byMonth, cur, monthLongFn, txs, accounts) {
     ]);
   });
   rows.push([
-    {v:"Total gastado",s:{b:1,fill:"EEECEA",border:1}},
+    {v:tr("Total gastado"),s:{b:1,fill:"EEECEA",border:1}},
     {v:byMonth[cur].e,s:{b:1,fill:"EEECEA",border:1,fmt:"money"}},
     {v:1,s:{b:1,fill:"EEECEA",border:1,fmt:"pct"}},
   ]);
   rows.push([]);
-  rows.push([{v:"Comparativa mes a mes",s:{b:1,sz:13}}]);
-  rows.push(["Mes","Ingresos","Gastos","Metas","Balance","Gastos vs mes anterior"].map(h=>({v:h,s:X_HEAD})));
+  rows.push([{v:tr("Comparativa mes a mes"),s:{b:1,sz:13}}]);
+  rows.push(["Mes","Ingresos","Gastos","Metas","Balance","Gastos vs mes anterior"].map(h=>({v:tr(h),s:X_HEAD})));
   months.forEach((k,i)=>{
     const prev = i>0?byMonth[months[i-1]].e:null;
     const ch = prev&&prev>0 ? (byMonth[k].e-prev)/prev : null;
@@ -407,17 +701,17 @@ function exportReportXLSX(byMonth, cur, monthLongFn, txs, accounts) {
       ch===null?{v:"—",s:{border:1,al:"center",color:"8A8680"}}:{v:ch,s:{border:1,fmt:"pct",color:ch>0?X_RED:X_GREEN}},
     ]);
   });
-  const resumen = {name:"Resumen",widths:[28,18,18,18,18,24],rows,merges:["A1:F1"],heights:{0:28}};
-  downloadBlob(buildXlsx([resumen,movimientosSheet(txs,accounts)]),"fivvy-reporte.xlsx");
+  const resumen = {name:tr("Resumen"),widths:[28,18,18,18,18,24],rows,merges:["A1:F1"],heights:{0:28}};
+  downloadBlob(buildXlsx([resumen,movimientosSheet(txs,accounts)]),tr("fivvy-reporte")+".xlsx");
 }
 
 // ── ADD FORM ──────────────────────────────────────────────────────
 function AddForm({ form, setForm, onAdd, accounts, goals=[], debts=[], isPro=false }) {
   return (
     <div className="form-card">
-      <div className="form-lbl">Agregar movimiento</div>
+      <div className="form-lbl">{tr("Agregar movimiento")}</div>
       <div className="g2">
-        <input className="inp" placeholder="Descripción"
+        <input className="inp" placeholder={tr("Descripción")}
           value={form.name} onChange={e=>setForm(f=>({...f,name:e.target.value}))}
           onKeyDown={e=>e.key==="Enter"&&onAdd()}/>
         <input className="inp" type="number" placeholder="0.00"
@@ -431,34 +725,34 @@ function AddForm({ form, setForm, onAdd, accounts, goals=[], debts=[], isPro=fal
         <input className="inp" type="date" value={form.date}
           onChange={e=>setForm(f=>({...f,date:e.target.value}))}/>
         <select className="inp" value={form.accountId} onChange={e=>setForm(f=>({...f,accountId:e.target.value}))}>
-          {accounts.map(a=><option key={a.id} value={a.id}>{a.icon} {a.name}</option>)}
+          {accounts.map(a=><option key={a.id} value={a.id}>{a.icon} {an(a)}</option>)}
         </select>
       </div>
       {form.type==="e"&&form.cat==="Ahorro"&&(
         goals.length>0
           ? <select className="inp" style={{marginBottom:".6rem"}} value={form.goalId||""} onChange={e=>setForm(f=>({...f,goalId:e.target.value}))}>
-              <option value="">🎯 ¿A qué meta va este ahorro? (opcional)</option>
-              {goals.map(g=><option key={g.id} value={g.id}>{g.icon} {g.name}</option>)}
+              <option value="">{tr("🎯 ¿A qué meta va este ahorro? (opcional)")}</option>
+              {goals.map(g=><option key={g.id} value={g.id}>{g.icon} {dn(g.name)}</option>)}
             </select>
           : <div style={{fontSize:".72rem",color:"var(--muted)",marginBottom:".6rem",lineHeight:1.5}}>
-              {isPro?"Crea una meta en la pestaña Metas para asignarle tus ahorros.":"Con el Plan Pro puedes asignar tus ahorros a una meta."}
+              {isPro?tr("Crea una meta en la pestaña Metas para asignarle tus ahorros."):tr("Con el Plan Pro puedes asignar tus ahorros a una meta.")}
             </div>
       )}
       {form.type==="e"&&form.cat==="Deudas"&&(
         debts.length>0
           ? <select className="inp" style={{marginBottom:".6rem"}} value={form.debtId||""} onChange={e=>setForm(f=>({...f,debtId:e.target.value}))}>
-              <option value="">💳 ¿A qué deuda va este pago? (opcional)</option>
-              {debts.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}
+              <option value="">{tr("💳 ¿A qué deuda va este pago? (opcional)")}</option>
+              {debts.map(d=><option key={d.id} value={d.id}>{dn(d.name)}</option>)}
             </select>
           : <div style={{fontSize:".72rem",color:"var(--muted)",marginBottom:".6rem",lineHeight:1.5}}>
-              {isPro?"Registra una deuda en la pestaña Deudas para asignarle tus pagos.":"Con el Plan Pro puedes asignar tus pagos a una deuda."}
+              {isPro?tr("Registra una deuda en la pestaña Deudas para asignarle tus pagos."):tr("Con el Plan Pro puedes asignar tus pagos a una deuda.")}
             </div>
       )}
       <div className="seg">
-        <button className={form.type==="e"?"exp":""} onClick={()=>setForm(f=>({...f,type:"e",cat:catsFor("e").includes(f.cat)?f.cat:"Comida"}))}>Gasto</button>
-        <button className={form.type==="i"?"inc":""} onClick={()=>setForm(f=>({...f,type:"i",cat:catsFor("i").includes(f.cat)?f.cat:"Salario"}))}>Ingreso</button>
+        <button className={form.type==="e"?"exp":""} onClick={()=>setForm(f=>({...f,type:"e",cat:catsFor("e").includes(f.cat)?f.cat:"Comida"}))}>{tr("Gasto")}</button>
+        <button className={form.type==="i"?"inc":""} onClick={()=>setForm(f=>({...f,type:"i",cat:catsFor("i").includes(f.cat)?f.cat:"Salario"}))}>{tr("Ingreso")}</button>
       </div>
-      <button className="add-btn" onClick={onAdd}>+ Agregar</button>
+      <button className="add-btn" onClick={onAdd}>{tr("+ Agregar")}</button>
     </div>
   );
 }
@@ -469,13 +763,13 @@ function TxRow({ t, showDel, onDel, onEdit, accName }) {
     <div className="tx">
       <div className="dot" style={{background:catColor(t.cat)}}/>
       <div className="tx-body">
-        <div className="tx-name">{t.name}</div>
+        <div className="tx-name">{dn(t.name)}</div>
         <div className="tx-meta">{catLabel(t.cat)} · {showDate(t)}{accName ? ` · ${accName}` : ""}{t.goalName ? ` · 🎯 ${t.goalName}` : ""}{t.debtName ? ` · 💳 ${t.debtName}` : ""}</div>
       </div>
       <div className="tx-amt" style={{color:t.type==="i"?"var(--green)":"var(--red)"}}>
         {t.type==="i"?"+":"-"}{fmt(t.amount)}
       </div>
-      {showDel && onEdit && <button className="del-btn" style={{opacity:.55}} title="Editar" aria-label="Editar movimiento" onClick={()=>onEdit(t)}>✎</button>}
+      {showDel && onEdit && <button className="del-btn" style={{opacity:.55}} title={tr("Editar")} aria-label={tr("Editar movimiento")} onClick={()=>onEdit(t)}>✎</button>}
       {showDel && <button className="del-btn" onClick={()=>onDel(t.id)}>✕</button>}
     </div>
   );
@@ -493,44 +787,44 @@ function TxEditModal({ t, accounts, goals, debts, isPro, onClose, onSave }) {
   const [err,setErr] = useState("");
   const save = () => {
     const n = parseFloat(amount);
-    if(!name.trim()){ setErr("Escribe una descripción."); return; }
-    if(!(n>0)){ setErr("El monto debe ser mayor que cero."); return; }
+    if(!name.trim()){ setErr(tr("Escribe una descripción.")); return; }
+    if(!(n>0)){ setErr(tr("El monto debe ser mayor que cero.")); return; }
     onSave(t.id,{name:name.trim(),amount:n,cat,iso:date,accountId,goalId,debtId});
     onClose();
   };
   return (
     <div className="overlay" onClick={onClose}>
       <div className="modal" onClick={e=>e.stopPropagation()}>
-        <div style={{fontWeight:700,fontSize:"1.3rem",marginBottom:"1rem"}}>Editar movimiento</div>
+        <div style={{fontWeight:700,fontSize:"1.3rem",marginBottom:"1rem"}}>{tr("Editar movimiento")}</div>
         <div style={{display:"flex",flexDirection:"column",gap:".6rem",marginBottom:"1rem"}}>
-          <input className="inp" placeholder="Descripción" aria-label="Descripción" value={name} onChange={e=>setName(e.target.value)}/>
-          <input className="inp" type="number" placeholder="0.00" aria-label="Monto" value={amount} onChange={e=>setAmount(e.target.value)}/>
-          <select className="inp" aria-label="Categoría" value={cat} onChange={e=>setCat(e.target.value)}>
+          <input className="inp" placeholder={tr("Descripción")} aria-label={tr("Descripción")} value={name} onChange={e=>setName(e.target.value)}/>
+          <input className="inp" type="number" placeholder="0.00" aria-label={tr("Monto")} value={amount} onChange={e=>setAmount(e.target.value)}/>
+          <select className="inp" aria-label={tr("Categoría")} value={cat} onChange={e=>setCat(e.target.value)}>
             {catsFor(t.type).map(c=><option key={c} value={c}>{catLabel(c)}</option>)}
           </select>
-          <input className="inp" type="date" aria-label="Fecha" value={date} onChange={e=>setDate(e.target.value)}/>
-          <select className="inp" aria-label="Cuenta" value={accountId} onChange={e=>setAccountId(e.target.value)}>
-            {accounts.map(a=><option key={a.id} value={a.id}>{a.icon} {a.name}</option>)}
+          <input className="inp" type="date" aria-label={tr("Fecha")} value={date} onChange={e=>setDate(e.target.value)}/>
+          <select className="inp" aria-label={tr("Cuenta")} value={accountId} onChange={e=>setAccountId(e.target.value)}>
+            {accounts.map(a=><option key={a.id} value={a.id}>{a.icon} {an(a)}</option>)}
           </select>
           {isPro && t.type==="e" && cat==="Ahorro" && goals.length>0 && (
-            <select className="inp" aria-label="Meta" value={goalId} onChange={e=>setGoalId(e.target.value)}>
-              <option value="">🎯 Sin meta asignada</option>
-              {goals.map(g=><option key={g.id} value={g.id}>{g.icon} {g.name}</option>)}
+            <select className="inp" aria-label={tr("Meta")} value={goalId} onChange={e=>setGoalId(e.target.value)}>
+              <option value="">{tr("🎯 Sin meta asignada")}</option>
+              {goals.map(g=><option key={g.id} value={g.id}>{g.icon} {dn(g.name)}</option>)}
             </select>
           )}
           {isPro && t.type==="e" && cat==="Deudas" && debts.length>0 && (
-            <select className="inp" aria-label="Deuda" value={debtId} onChange={e=>setDebtId(e.target.value)}>
-              <option value="">💳 Sin deuda asignada</option>
-              {debts.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}
+            <select className="inp" aria-label={tr("Deuda")} value={debtId} onChange={e=>setDebtId(e.target.value)}>
+              <option value="">{tr("💳 Sin deuda asignada")}</option>
+              {debts.map(d=><option key={d.id} value={d.id}>{dn(d.name)}</option>)}
             </select>
           )}
         </div>
         <div style={{fontSize:".72rem",color:"var(--muted)",lineHeight:1.5,marginBottom:".9rem"}}>
-          Al guardar se actualizan el saldo, los presupuestos, la meta y la deuda asociados. Para pasar de gasto a ingreso, elimina el movimiento y créalo de nuevo.
+          {tr("Al guardar se actualizan el saldo, los presupuestos, la meta y la deuda asociados. Para pasar de gasto a ingreso, elimina el movimiento y créalo de nuevo.")}
         </div>
         {err && <div role="alert" style={{color:"var(--red)",fontSize:".8rem",marginBottom:".6rem"}}>{err}</div>}
-        <button className="btn-main" onClick={save}>Guardar cambios</button>
-        <button className="btn-ghost" onClick={onClose}>Cancelar</button>
+        <button className="btn-main" onClick={save}>{tr("Guardar cambios")}</button>
+        <button className="btn-ghost" onClick={onClose}>{tr("Cancelar")}</button>
       </div>
     </div>
   );
@@ -546,18 +840,18 @@ function UpgradeModal({ onClose, onSuccess }) {
   const [err,setErr]         = useState("");
   const price  = billing==="annual"?7.99:9.99;
   const total  = billing==="annual"?"95.88":"9.99";
-  const period = billing==="annual"?"/mes, facturado anual":"/mes";
+  const period = billing==="annual"?tr("/mes, facturado anual"):tr("/mes");
 
   const activate = async () => {
     const k = key.trim();
-    if(k.length<8){setErr("Escribe tu clave de licencia completa.");return;}
+    if(k.length<8){setErr(tr("Escribe tu clave de licencia completa."));return;}
     setBusy(true);setErr("");
     try{
       const r = await fetch("/api/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({license_key:k})});
       const d = await r.json();
       if(d.valid){ save("fivvy_license",{key:k,checkedAt:Date.now()}); setStep("success"); }
-      else setErr(d.message||"No pudimos validar esa clave.");
-    }catch(e){ setErr("No pudimos conectar. Revisa tu internet e intenta de nuevo."); }
+      else setErr(d.message?tr(d.message):tr("No pudimos validar esa clave."));
+    }catch(e){ setErr(tr("No pudimos conectar. Revisa tu internet e intenta de nuevo.")); }
     setBusy(false);
   };
 
@@ -565,21 +859,21 @@ function UpgradeModal({ onClose, onSuccess }) {
     <div className="overlay" onClick={()=>!busy&&onClose()}>
       <div className="modal" onClick={e=>e.stopPropagation()}>
         {step==="pick"&&<>
-          <div style={{fontWeight:700,fontSize:"1.45rem",marginBottom:".3rem"}}>Hazte Pro</div>
-          <div style={{fontSize:".82rem",color:"var(--muted)",marginBottom:"1.25rem",lineHeight:1.5}}>Sin contratos · cancela cuando quieras</div>
+          <div style={{fontWeight:700,fontSize:"1.45rem",marginBottom:".3rem"}}>{tr("Hazte Pro")}</div>
+          <div style={{fontSize:".82rem",color:"var(--muted)",marginBottom:"1.25rem",lineHeight:1.5}}>{tr("Sin contratos · cancela cuando quieras")}</div>
           <div className="btoggle">
-            <button className={billing==="monthly"?"on":""} onClick={()=>setBilling("monthly")}>Mensual</button>
-            <button className={billing==="annual"?"on":""} onClick={()=>setBilling("annual")}>Anual — 20% off</button>
+            <button className={billing==="monthly"?"on":""} onClick={()=>setBilling("monthly")}>{tr("Mensual")}</button>
+            <button className={billing==="annual"?"on":""} onClick={()=>setBilling("annual")}>{tr("Anual — 20% off")}</button>
           </div>
           <div className="plans">
             <div className={`plan ${plan==="free"?"sel":""}`} onClick={()=>setPlan("free")}>
               <div className="plan-name">Free</div>
-              <div className="plan-price">$0<span>/siempre</span></div>
+              <div className="plan-price">$0<span>{tr("/siempre")}</span></div>
               <ul className="plan-feats">
-                <li className="y">Dashboard</li><li className="y">Movimientos</li>
-                <li className="y">Cuentas múltiples</li><li className="y">Filtros y búsqueda</li>
-                <li className="y">Exportar Excel</li><li className="n">Metas de ahorro</li>
-                <li className="n">Deudas y préstamos</li><li className="n">Reportes y PDF</li>
+                <li className="y">{tr("Dashboard")}</li><li className="y">{tr("Movimientos")}</li>
+                <li className="y">{tr("Cuentas múltiples")}</li><li className="y">{tr("Filtros y búsqueda")}</li>
+                <li className="y">{tr("Exportar Excel")}</li><li className="n">{tr("Metas de ahorro")}</li>
+                <li className="n">{tr("Deudas y préstamos")}</li><li className="n">{tr("Reportes y PDF")}</li>
               </ul>
             </div>
             <div className={`plan ${plan==="pro"?"sel":""}`} onClick={()=>setPlan("pro")}>
@@ -587,66 +881,66 @@ function UpgradeModal({ onClose, onSuccess }) {
               <div className="plan-price" style={{color:"var(--gold)"}}>
                 ${price.toFixed(2)}<span>{period}</span>
               </div>
-              {billing==="annual"&&<div className="plan-save">Ahorras $24.00/año</div>}
+              {billing==="annual"&&<div className="plan-save">{tr("Ahorras $24.00/año")}</div>}
               <ul className="plan-feats">
-                <li className="y">Todo Free</li><li className="y">Metas de ahorro</li>
-                <li className="y">Deudas y préstamos</li><li className="y">Reportes con gráficas</li>
-                <li className="y">Exportar a PDF</li>
+                <li className="y">{tr("Todo Free")}</li><li className="y">{tr("Metas de ahorro")}</li>
+                <li className="y">{tr("Deudas y préstamos")}</li><li className="y">{tr("Reportes con gráficas")}</li>
+                <li className="y">{tr("Exportar a PDF")}</li>
               </ul>
             </div>
           </div>
           {plan==="free"
-            ?<button className="btn-main" onClick={onClose}>Continuar gratis</button>
-            :<button className="btn-main" onClick={()=>setStep("confirm")}>Continuar →</button>
+            ?<button className="btn-main" onClick={onClose}>{tr("Continuar gratis")}</button>
+            :<button className="btn-main" onClick={()=>setStep("confirm")}>{tr("Continuar →")}</button>
           }
-          <button className="btn-ghost" onClick={()=>setStep("license")}>Ya tengo una clave de licencia</button>
-          <button className="btn-ghost" onClick={onClose}>Cancelar</button>
+          <button className="btn-ghost" onClick={()=>setStep("license")}>{tr("Ya tengo una clave de licencia")}</button>
+          <button className="btn-ghost" onClick={onClose}>{tr("Cancelar")}</button>
         </>}
         {step==="confirm"&&<>
           <div style={{display:"flex",alignItems:"center",marginBottom:"1.25rem"}}>
-            <button className="back-btn" onClick={()=>setStep("pick")}>← Volver</button>
-            <div style={{fontWeight:700,fontSize:"1.3rem"}}>Confirmar suscripción</div>
+            <button className="back-btn" onClick={()=>setStep("pick")}>{tr("← Volver")}</button>
+            <div style={{fontWeight:700,fontSize:"1.3rem"}}>{tr("Confirmar suscripción")}</div>
           </div>
           <div className="order">
-            <div className="order-row"><span className="ol">Plan</span><span>Pro {billing==="annual"?"Anual":"Mensual"}</span></div>
-            <div className="order-row"><span className="ol">Precio</span><span>{billing==="annual"?"$95.88/año":"$9.99/mes"}</span></div>
-            {billing==="annual"&&<div className="order-row"><span className="ol">Descuento</span><span style={{color:"var(--green)"}}>-$24.00</span></div>}
+            <div className="order-row"><span className="ol">{tr("Plan")}</span><span>Pro {billing==="annual"?tr("Anual"):tr("Mensual")}</span></div>
+            <div className="order-row"><span className="ol">{tr("Precio")}</span><span>{billing==="annual"?tr("$95.88/año"):tr("$9.99/mes")}</span></div>
+            {billing==="annual"&&<div className="order-row"><span className="ol">{tr("Descuento")}</span><span style={{color:"var(--green)"}}>-$24.00</span></div>}
             <hr className="order-div"/>
-            <div className="order-total"><span>Total hoy</span><span>${total} USD</span></div>
+            <div className="order-total"><span>{tr("Total hoy")}</span><span>${total} USD</span></div>
           </div>
           <div style={{fontSize:".76rem",color:"var(--muted)",lineHeight:1.6,marginBottom:".85rem"}}>
-            Pagarás en una página segura de Gumroad. Elige allí el plan {billing==="annual"?"anual":"mensual"}.
-            Al terminar recibirás por correo tu <strong>clave de licencia</strong>; vuelve aquí y pégala para activar Pro.
+            {tr("Pagarás en una página segura de Gumroad. Elige allí el plan {p}.",{p:billing==="annual"?tr("anual"):tr("mensual")})}
+            {" "}{tr("Al terminar recibirás por correo tu")} <strong>{tr("clave de licencia")}</strong>{tr("; vuelve aquí y pégala para activar Pro.")}
           </div>
           <button className="btn-main" onClick={()=>{window.open(CHECKOUT_URL,"_blank");setStep("license");}}>
-            Ir a pagar ${total} USD
+            {tr("Ir a pagar")} ${total} USD
           </button>
-          <button className="btn-ghost" onClick={()=>setStep("license")}>Ya pagué, ingresar mi clave</button>
+          <button className="btn-ghost" onClick={()=>setStep("license")}>{tr("Ya pagué, ingresar mi clave")}</button>
         </>}
         {step==="license"&&<>
           <div style={{display:"flex",alignItems:"center",marginBottom:"1.25rem"}}>
-            <button className="back-btn" onClick={()=>setStep("pick")}>← Volver</button>
-            <div style={{fontWeight:700,fontSize:"1.3rem"}}>Activar Pro</div>
+            <button className="back-btn" onClick={()=>setStep("pick")}>{tr("← Volver")}</button>
+            <div style={{fontWeight:700,fontSize:"1.3rem"}}>{tr("Activar Pro")}</div>
           </div>
           <div style={{fontSize:".82rem",color:"var(--muted)",lineHeight:1.6,marginBottom:".85rem"}}>
-            Pega la clave de licencia que te llegó por correo después de pagar.
+            {tr("Pega la clave de licencia que te llegó por correo después de pagar.")}
           </div>
           <input className="inp" placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX" value={key}
             onChange={e=>setKey(e.target.value)} onKeyDown={e=>e.key==="Enter"&&!busy&&activate()}
             autoCapitalize="off" autoCorrect="off" spellCheck={false}/>
           {err&&<div style={{color:"var(--red)",fontSize:".78rem",margin:".6rem 0",lineHeight:1.5}}>{err}</div>}
           <button className="btn-main" style={{marginTop:".85rem"}} onClick={activate} disabled={busy}>
-            {busy?"Verificando…":"Activar Pro"}
+            {busy?tr("Verificando…"):tr("Activar Pro")}
           </button>
           <div style={{fontSize:".7rem",color:"var(--muted)",marginTop:".85rem",lineHeight:1.5}}>
-            ¿No te llegó? Revisa spam o escríbenos a soporte@fivvy.it.com.
+            {tr("¿No te llegó? Revisa spam o escríbenos a soporte@fivvy.it.com.")}
           </div>
         </>}
         {step==="success"&&<div style={{textAlign:"center"}}>
           <span className="check-icon">✓</span>
-          <div style={{fontWeight:700,fontSize:"1.5rem",marginBottom:".5rem"}}>¡Bienvenido a Pro!</div>
-          <div style={{fontSize:".85rem",color:"var(--muted)",marginBottom:"1.5rem",lineHeight:1.6}}>Tu suscripción está activa.</div>
-          <button className="btn-main" style={{maxWidth:"200px",margin:"0 auto"}} onClick={onSuccess}>Continuar →</button>
+          <div style={{fontWeight:700,fontSize:"1.5rem",marginBottom:".5rem"}}>{tr("¡Bienvenido a Pro!")}</div>
+          <div style={{fontSize:".85rem",color:"var(--muted)",marginBottom:"1.5rem",lineHeight:1.6}}>{tr("Tu suscripción está activa.")}</div>
+          <button className="btn-main" style={{maxWidth:"200px",margin:"0 auto"}} onClick={onSuccess}>{tr("Continuar →")}</button>
         </div>}
       </div>
     </div>
@@ -665,7 +959,7 @@ function GoalModal({ goal, onClose, onSave }) {
     <div className="overlay" onClick={onClose}>
       <div className="modal" onClick={e=>e.stopPropagation()}>
         <div style={{fontWeight:700,fontSize:"1.3rem",marginBottom:"1.25rem"}}>
-          {goal ? "Editar meta" : "Nueva meta de ahorro"}
+          {goal ? tr("Editar meta") : tr("Nueva meta de ahorro")}
         </div>
         <div style={{display:"flex",gap:".5rem",flexWrap:"wrap",marginBottom:"1rem"}}>
           {icons.map(ic=>(
@@ -676,9 +970,9 @@ function GoalModal({ goal, onClose, onSave }) {
           ))}
         </div>
         <div style={{display:"flex",flexDirection:"column",gap:".6rem",marginBottom:"1.25rem"}}>
-          <input className="inp" placeholder="Nombre de la meta" value={name} onChange={e=>setName(e.target.value)}/>
-          <input className="inp" type="number" placeholder="Meta total ($)" value={target} onChange={e=>setTarget(e.target.value)}/>
-          <input className="inp" type="number" placeholder="Ya ahorrado ($)" value={saved} onChange={e=>setSaved(e.target.value)}/>
+          <input className="inp" placeholder={tr("Nombre de la meta")} value={name} onChange={e=>setName(e.target.value)}/>
+          <input className="inp" type="number" placeholder={tr("Meta total ($)")} value={target} onChange={e=>setTarget(e.target.value)}/>
+          <input className="inp" type="number" placeholder={tr("Ya ahorrado ($)")} value={saved} onChange={e=>setSaved(e.target.value)}/>
         </div>
         <button className="btn-main" onClick={()=>{
           if(!name||!target) return;
@@ -690,8 +984,8 @@ function GoalModal({ goal, onClose, onSave }) {
             color: goal?.color ?? ["#2980b9","#d35400","#27ae60","#8e44ad"][Math.floor(Math.random()*4)]
           });
           onClose();
-        }}>Guardar meta</button>
-        <button className="btn-ghost" onClick={onClose}>Cancelar</button>
+        }}>{tr("Guardar meta")}</button>
+        <button className="btn-ghost" onClick={onClose}>{tr("Cancelar")}</button>
       </div>
     </div>
   );
@@ -710,18 +1004,18 @@ function DebtModal({ debt, onClose, onSave }) {
     <div className="overlay" onClick={onClose}>
       <div className="modal" onClick={e=>e.stopPropagation()}>
         <div style={{fontWeight:700,fontSize:"1.3rem",marginBottom:"1.25rem"}}>
-          {debt ? "Editar deuda" : "Nueva deuda / préstamo"}
+          {debt ? tr("Editar deuda") : tr("Nueva deuda / préstamo")}
         </div>
         <div style={{display:"flex",flexDirection:"column",gap:".6rem",marginBottom:"1.25rem"}}>
-          <input className="inp" placeholder="Nombre (ej: Tarjeta Visa)" value={name} onChange={e=>setName(e.target.value)}/>
-          <input className="inp" placeholder="Acreedor (ej: Banco, familiar)" value={creditor} onChange={e=>setCreditor(e.target.value)}/>
+          <input className="inp" placeholder={tr("Nombre (ej: Tarjeta Visa)")} value={name} onChange={e=>setName(e.target.value)}/>
+          <input className="inp" placeholder={tr("Acreedor (ej: Banco, familiar)")} value={creditor} onChange={e=>setCreditor(e.target.value)}/>
           <div className="g2">
-            <input className="inp" type="number" placeholder="Deuda total ($)" value={total} onChange={e=>setTotal(e.target.value)}/>
-            <input className="inp" type="number" placeholder="Ya pagado ($)" value={paid} onChange={e=>setPaid(e.target.value)}/>
+            <input className="inp" type="number" placeholder={tr("Deuda total ($)")} value={total} onChange={e=>setTotal(e.target.value)}/>
+            <input className="inp" type="number" placeholder={tr("Ya pagado ($)")} value={paid} onChange={e=>setPaid(e.target.value)}/>
           </div>
           <div className="g2">
-            <input className="inp" type="number" placeholder="Tasa anual (%)" value={rate} onChange={e=>setRate(e.target.value)}/>
-            <input className="inp" type="number" placeholder="Cuota mensual ($)" value={monthly} onChange={e=>setMonthly(e.target.value)}/>
+            <input className="inp" type="number" placeholder={tr("Tasa anual (%)")} value={rate} onChange={e=>setRate(e.target.value)}/>
+            <input className="inp" type="number" placeholder={tr("Cuota mensual ($)")} value={monthly} onChange={e=>setMonthly(e.target.value)}/>
           </div>
         </div>
         <button className="btn-main" onClick={()=>{
@@ -736,8 +1030,8 @@ function DebtModal({ debt, onClose, onSave }) {
             color: debt?.color ?? "#c0392b"
           });
           onClose();
-        }}>Guardar deuda</button>
-        <button className="btn-ghost" onClick={onClose}>Cancelar</button>
+        }}>{tr("Guardar deuda")}</button>
+        <button className="btn-ghost" onClick={onClose}>{tr("Cancelar")}</button>
       </div>
     </div>
   );
@@ -752,7 +1046,7 @@ function AccountModal({ onClose, onSave }) {
   return (
     <div className="overlay" onClick={onClose}>
       <div className="modal" onClick={e=>e.stopPropagation()}>
-        <div style={{fontWeight:700,fontSize:"1.3rem",marginBottom:"1.25rem"}}>Nueva cuenta</div>
+        <div style={{fontWeight:700,fontSize:"1.3rem",marginBottom:"1.25rem"}}>{tr("Nueva cuenta")}</div>
         <div style={{display:"flex",gap:".5rem",flexWrap:"wrap",marginBottom:"1rem"}}>
           {icons.map(ic=>(
             <button key={ic} onClick={()=>setIcon(ic)}
@@ -761,13 +1055,13 @@ function AccountModal({ onClose, onSave }) {
             </button>
           ))}
         </div>
-        <input className="inp" placeholder="Nombre de la cuenta" value={name} onChange={e=>setName(e.target.value)} style={{marginBottom:"1.25rem"}}/>
+        <input className="inp" placeholder={tr("Nombre de la cuenta")} value={name} onChange={e=>setName(e.target.value)} style={{marginBottom:"1.25rem"}}/>
         <button className="btn-main" onClick={()=>{
           if(!name) return;
           onSave({id:"a"+Date.now(),name,icon,color:"#7f8c8d"});
           onClose();
-        }}>Crear cuenta</button>
-        <button className="btn-ghost" onClick={onClose}>Cancelar</button>
+        }}>{tr("Crear cuenta")}</button>
+        <button className="btn-ghost" onClick={onClose}>{tr("Cancelar")}</button>
       </div>
     </div>
   );
@@ -781,15 +1075,15 @@ function BudgetModal({ cats, editCat, initial, onClose, onSave, onDelete }) {
   return (
     <div className="overlay" onClick={onClose}>
       <div className="modal" onClick={e=>e.stopPropagation()}>
-        <div style={{fontWeight:700,fontSize:"1.3rem",marginBottom:"1.25rem"}}>{editCat?`Presupuesto: ${editCat}`:"Nuevo presupuesto"}</div>
+        <div style={{fontWeight:700,fontSize:"1.3rem",marginBottom:"1.25rem"}}>{editCat?tr("Presupuesto: {c}",{c:catLabel(editCat)}):tr("Nuevo presupuesto")}</div>
         {!editCat&&<select className="inp" value={cat} onChange={e=>setCat(e.target.value)} style={{marginBottom:".75rem"}}>
-          {cats.map(c=><option key={c}>{c}</option>)}
+          {cats.map(c=><option key={c} value={c}>{catLabel(c)}</option>)}
         </select>}
-        <input className="inp" type="number" inputMode="decimal" placeholder="Límite mensual (USD)" value={limit}
+        <input className="inp" type="number" inputMode="decimal" placeholder={tr("Límite mensual (USD)")} value={limit}
           onChange={e=>setLimit(e.target.value)} style={{marginBottom:"1.25rem"}}/>
-        <button className="btn-main" disabled={!cat||isNaN(n)||n<=0} onClick={()=>{onSave(cat,n);onClose();}}>Guardar</button>
-        {editCat&&<button className="btn-ghost" style={{color:"var(--red)"}} onClick={()=>{onDelete(editCat);onClose();}}>Eliminar presupuesto</button>}
-        <button className="btn-ghost" onClick={onClose}>Cancelar</button>
+        <button className="btn-main" disabled={!cat||isNaN(n)||n<=0} onClick={()=>{onSave(cat,n);onClose();}}>{tr("Guardar")}</button>
+        {editCat&&<button className="btn-ghost" style={{color:"var(--red)"}} onClick={()=>{onDelete(editCat);onClose();}}>{tr("Eliminar presupuesto")}</button>}
+        <button className="btn-ghost" onClick={onClose}>{tr("Cancelar")}</button>
       </div>
     </div>
   );
@@ -800,12 +1094,12 @@ const SB_URL = "https://lpfljgvscfhxiripcspv.supabase.co";
 const SB_KEY = "sb_publishable_dPt4Quko6lsBlkhVD_BjPw_YFHJ4F31";
 const sbErr = d => {
   const m = String((d&&(d.msg||d.message||d.error_description||d.error))||"").toLowerCase();
-  if(m.includes("invalid login")) return "Correo o contraseña incorrectos.";
-  if(m.includes("already")&&m.includes("regist")) return "Ese correo ya tiene cuenta. Inicia sesión.";
-  if(m.includes("password")) return "La contraseña debe tener al menos 6 caracteres.";
-  if(m.includes("email")) return "Escribe un correo válido.";
+  if(m.includes("invalid login")) return tr("Correo o contraseña incorrectos.");
+  if(m.includes("already")&&m.includes("regist")) return tr("Ese correo ya tiene cuenta. Inicia sesión.");
+  if(m.includes("password")) return tr("La contraseña debe tener al menos 6 caracteres.");
+  if(m.includes("email")) return tr("Escribe un correo válido.");
   if(m.includes("rate")) return "Demasiados intentos. Espera unos minutos.";
-  return "No se pudo completar. Intenta de nuevo.";
+  return tr("No se pudo completar. Intenta de nuevo.");
 };
 async function sbAuth(path, body) {
   const r = await fetch(`${SB_URL}/auth/v1/${path}`,{method:"POST",headers:{"Content-Type":"application/json",apikey:SB_KEY},body:JSON.stringify(body)});
@@ -840,14 +1134,14 @@ function SyncModal({ session, msg, choice, onAuth, onRecover, onLogout, onSyncNo
   const [busy,setBusy]   = useState(false);
   const [info,setInfo]   = useState("");
   const sendRecover = async () => {
-    if(!email.includes("@")){setErr("Escribe tu correo.");return;}
+    if(!email.includes("@")){setErr(tr("Escribe tu correo."));return;}
     setBusy(true);setErr("");setInfo("");
     const e = await onRecover(email.trim());
-    if(e) setErr(e); else setInfo("Te enviamos un enlace a tu correo. Ábrelo desde este mismo dispositivo para crear una contraseña nueva. Revisa también spam.");
+    if(e) setErr(e); else setInfo(tr("Te enviamos un enlace a tu correo. Ábrelo desde este mismo dispositivo para crear una contraseña nueva. Revisa también spam."));
     setBusy(false);
   };
   const submit = async () => {
-    if(!email.includes("@")||pw.length<6){setErr("Escribe un correo válido y una contraseña de al menos 6 caracteres.");return;}
+    if(!email.includes("@")||pw.length<6){setErr(tr("Escribe un correo válido y una contraseña de al menos 6 caracteres."));return;}
     setBusy(true);setErr("");
     const e = await onAuth(mode,email.trim(),pw);
     if(e) setErr(e);
@@ -856,48 +1150,48 @@ function SyncModal({ session, msg, choice, onAuth, onRecover, onLogout, onSyncNo
   return (
     <div className="overlay" onClick={()=>!busy&&onClose()}>
       <div className="modal" onClick={e=>e.stopPropagation()}>
-        <div style={{fontWeight:700,fontSize:"1.3rem",marginBottom:".4rem"}}>☁ Sincronización</div>
+        <div style={{fontWeight:700,fontSize:"1.3rem",marginBottom:".4rem"}}>{tr("☁ Sincronización")}</div>
         {choice ? <>
           <div style={{fontSize:".85rem",lineHeight:1.6,marginBottom:"1rem"}}>
-            Tu cuenta ya tiene datos guardados en la nube. ¿Cuáles quieres conservar?
+            {tr("Tu cuenta ya tiene datos guardados en la nube. ¿Cuáles quieres conservar?")}
           </div>
-          <button className="btn-main" onClick={()=>onChoose("remote")}>Usar los datos de mi cuenta</button>
-          <div style={{fontSize:".7rem",color:"var(--muted)",margin:".4rem 0 .9rem"}}>Reemplaza lo que hay en este dispositivo.</div>
-          <button className="btn-ghost" onClick={()=>onChoose("local")}>Subir los datos de este dispositivo</button>
-          <div style={{fontSize:".7rem",color:"var(--muted)",marginTop:".4rem"}}>Reemplaza lo que hay en la nube.</div>
+          <button className="btn-main" onClick={()=>onChoose("remote")}>{tr("Usar los datos de mi cuenta")}</button>
+          <div style={{fontSize:".7rem",color:"var(--muted)",margin:".4rem 0 .9rem"}}>{tr("Reemplaza lo que hay en este dispositivo.")}</div>
+          <button className="btn-ghost" onClick={()=>onChoose("local")}>{tr("Subir los datos de este dispositivo")}</button>
+          <div style={{fontSize:".7rem",color:"var(--muted)",marginTop:".4rem"}}>{tr("Reemplaza lo que hay en la nube.")}</div>
         </> : session ? <>
-          <div style={{fontSize:".85rem",lineHeight:1.6,marginBottom:".6rem"}}>Sesión iniciada como <strong>{session.user.email}</strong>.</div>
+          <div style={{fontSize:".85rem",lineHeight:1.6,marginBottom:".6rem"}}>{tr("Sesión iniciada como")} <strong>{session.user.email}</strong>.</div>
           <div style={{fontSize:".78rem",color:"var(--muted)",lineHeight:1.6,marginBottom:"1rem"}}>
-            Tus movimientos, cuentas, metas, deudas y presupuestos se guardan en tu cuenta y se actualizan en todos tus dispositivos donde inicies sesión.
+            {tr("Tus movimientos, cuentas, metas, deudas y presupuestos se guardan en tu cuenta y se actualizan en todos tus dispositivos donde inicies sesión.")}
           </div>
           {msg&&<div style={{fontFamily:"var(--mono)",fontSize:".7rem",color:"var(--muted)",marginBottom:"1rem"}}>{msg}</div>}
-          <button className="btn-main" onClick={onSyncNow}>Sincronizar ahora</button>
-          <button className="btn-ghost" onClick={onLogout}>Cerrar sesión</button>
+          <button className="btn-main" onClick={onSyncNow}>{tr("Sincronizar ahora")}</button>
+          <button className="btn-ghost" onClick={onLogout}>{tr("Cerrar sesión")}</button>
         </> : mode==="forgot" ? <>
           <div style={{fontSize:".82rem",color:"var(--muted)",lineHeight:1.6,marginBottom:"1rem"}}>
-            Escribe el correo de tu cuenta y te enviaremos un enlace para crear una contraseña nueva.
+            {tr("Escribe el correo de tu cuenta y te enviaremos un enlace para crear una contraseña nueva.")}
           </div>
-          <input className="inp" type="email" placeholder="Correo" value={email} onChange={e=>setEmail(e.target.value)} style={{marginBottom:".6rem"}} autoCapitalize="off"/>
+          <input className="inp" type="email" placeholder={tr("Correo")} value={email} onChange={e=>setEmail(e.target.value)} style={{marginBottom:".6rem"}} autoCapitalize="off"/>
           {err&&<div style={{color:"var(--red)",fontSize:".78rem",margin:".4rem 0",lineHeight:1.5}}>{err}</div>}
           {info&&<div style={{color:"var(--green)",fontSize:".78rem",margin:".4rem 0",lineHeight:1.5}}>{info}</div>}
-          <button className="btn-main" style={{marginTop:".6rem"}} onClick={sendRecover} disabled={busy}>{busy?"Enviando…":"Enviar enlace"}</button>
-          <button className="btn-ghost" onClick={()=>{setMode("login");setErr("");setInfo("");}}>← Volver</button>
+          <button className="btn-main" style={{marginTop:".6rem"}} onClick={sendRecover} disabled={busy}>{busy?tr("Enviando…"):tr("Enviar enlace")}</button>
+          <button className="btn-ghost" onClick={()=>{setMode("login");setErr("");setInfo("");}}>{tr("← Volver")}</button>
         </> : <>
           <div style={{fontSize:".82rem",color:"var(--muted)",lineHeight:1.6,marginBottom:"1rem"}}>
-            Crea una cuenta o inicia sesión para ver tus datos en el celular y en la computadora. Con la sincronización activa, tus datos se guardan en nuestros servidores seguros.
+            {tr("Crea una cuenta o inicia sesión para ver tus datos en el celular y en la computadora. Con la sincronización activa, tus datos se guardan en nuestros servidores seguros.")}
           </div>
           <div className="btoggle" style={{marginBottom:"1rem"}}>
-            <button className={mode==="login"?"on":""} onClick={()=>{setMode("login");setErr("");}}>Iniciar sesión</button>
-            <button className={mode==="signup"?"on":""} onClick={()=>{setMode("signup");setErr("");}}>Crear cuenta</button>
+            <button className={mode==="login"?"on":""} onClick={()=>{setMode("login");setErr("");}}>{tr("Iniciar sesión")}</button>
+            <button className={mode==="signup"?"on":""} onClick={()=>{setMode("signup");setErr("");}}>{tr("Crear cuenta")}</button>
           </div>
-          <input className="inp" type="email" placeholder="Correo" value={email} onChange={e=>setEmail(e.target.value)} style={{marginBottom:".6rem"}} autoCapitalize="off"/>
-          <input className="inp" type="password" placeholder="Contraseña (mínimo 6 caracteres)" value={pw} onChange={e=>setPw(e.target.value)}
+          <input className="inp" type="email" placeholder={tr("Correo")} value={email} onChange={e=>setEmail(e.target.value)} style={{marginBottom:".6rem"}} autoCapitalize="off"/>
+          <input className="inp" type="password" placeholder={tr("Contraseña (mínimo 6 caracteres)")} value={pw} onChange={e=>setPw(e.target.value)}
             onKeyDown={e=>e.key==="Enter"&&!busy&&submit()} style={{marginBottom:".6rem"}}/>
           {err&&<div style={{color:"var(--red)",fontSize:".78rem",margin:".4rem 0",lineHeight:1.5}}>{err}</div>}
-          <button className="btn-main" style={{marginTop:".6rem"}} onClick={submit} disabled={busy}>{busy?"Un momento…":mode==="login"?"Iniciar sesión":"Crear cuenta"}</button>
-          {mode==="login"&&<button className="btn-demo" onClick={()=>{setMode("forgot");setErr("");}}>¿Olvidaste tu contraseña?</button>}
+          <button className="btn-main" style={{marginTop:".6rem"}} onClick={submit} disabled={busy}>{busy?tr("Un momento…"):mode==="login"?tr("Iniciar sesión"):tr("Crear cuenta")}</button>
+          {mode==="login"&&<button className="btn-demo" onClick={()=>{setMode("forgot");setErr("");}}>{tr("¿Olvidaste tu contraseña?")}</button>}
         </>}
-        <button className="btn-ghost" onClick={onClose}>Cerrar</button>
+        <button className="btn-ghost" onClick={onClose}>{tr("Cerrar")}</button>
       </div>
     </div>
   );
@@ -911,33 +1205,33 @@ function RecoverModal({ token, onClose }) {
   const [done,setDone] = useState(false);
   const [busy,setBusy] = useState(false);
   const save_ = async () => {
-    if(pw.length<6){setErr("La contraseña debe tener al menos 6 caracteres.");return;}
-    if(pw!==pw2){setErr("Las contraseñas no coinciden.");return;}
+    if(pw.length<6){setErr(tr("La contraseña debe tener al menos 6 caracteres."));return;}
+    if(pw!==pw2){setErr(tr("Las contraseñas no coinciden."));return;}
     setBusy(true);setErr("");
     try{
       const r = await fetch(`${SB_URL}/auth/v1/user`,{method:"PUT",headers:{"Content-Type":"application/json",apikey:SB_KEY,Authorization:"Bearer "+token},body:JSON.stringify({password:pw})});
       const d = await r.json().catch(()=>({}));
       if(!r.ok){
         const m=String(d.msg||d.message||"").toLowerCase();
-        setErr(m.includes("same")?"Elige una contraseña distinta a la anterior.":m.includes("expired")||r.status===401?"El enlace venció. Pide uno nuevo desde ☁ Nube.":sbErr(d));
+        setErr(m.includes("same")?tr("Elige una contraseña distinta a la anterior."):m.includes("expired")||r.status===401?tr("El enlace venció. Pide uno nuevo desde ☁ Nube."):sbErr(d));
       } else setDone(true);
-    }catch(e){ setErr("No pudimos conectar. Intenta de nuevo."); }
+    }catch(e){ setErr(tr("No pudimos conectar. Intenta de nuevo.")); }
     setBusy(false);
   };
   return (
     <div className="overlay" onClick={()=>!busy&&onClose()}>
       <div className="modal" onClick={e=>e.stopPropagation()}>
-        <div style={{fontWeight:700,fontSize:"1.3rem",marginBottom:"1rem"}}>Nueva contraseña</div>
+        <div style={{fontWeight:700,fontSize:"1.3rem",marginBottom:"1rem"}}>{tr("Nueva contraseña")}</div>
         {done ? <>
-          <div style={{fontSize:".85rem",lineHeight:1.6,marginBottom:"1.25rem"}}>Listo, tu contraseña se cambió. Ahora inicia sesión con ella desde el botón ☁ Nube.</div>
-          <button className="btn-main" onClick={onClose}>Continuar</button>
+          <div style={{fontSize:".85rem",lineHeight:1.6,marginBottom:"1.25rem"}}>{tr("Listo, tu contraseña se cambió. Ahora inicia sesión con ella desde el botón ☁ Nube.")}</div>
+          <button className="btn-main" onClick={onClose}>{tr("Continuar")}</button>
         </> : <>
-          <input className="inp" type="password" placeholder="Contraseña nueva (mínimo 6 caracteres)" value={pw} onChange={e=>setPw(e.target.value)} style={{marginBottom:".6rem"}}/>
-          <input className="inp" type="password" placeholder="Repite la contraseña" value={pw2} onChange={e=>setPw2(e.target.value)}
+          <input className="inp" type="password" placeholder={tr("Contraseña nueva (mínimo 6 caracteres)")} value={pw} onChange={e=>setPw(e.target.value)} style={{marginBottom:".6rem"}}/>
+          <input className="inp" type="password" placeholder={tr("Repite la contraseña")} value={pw2} onChange={e=>setPw2(e.target.value)}
             onKeyDown={e=>e.key==="Enter"&&!busy&&save_()} style={{marginBottom:".6rem"}}/>
           {err&&<div style={{color:"var(--red)",fontSize:".78rem",margin:".4rem 0",lineHeight:1.5}}>{err}</div>}
-          <button className="btn-main" style={{marginTop:".6rem"}} onClick={save_} disabled={busy}>{busy?"Guardando…":"Guardar contraseña"}</button>
-          <button className="btn-ghost" onClick={onClose}>Cancelar</button>
+          <button className="btn-main" style={{marginTop:".6rem"}} onClick={save_} disabled={busy}>{busy?tr("Guardando…"):tr("Guardar contraseña")}</button>
+          <button className="btn-ghost" onClick={onClose}>{tr("Cancelar")}</button>
         </>}
       </div>
     </div>
@@ -951,7 +1245,7 @@ function exportBackup() {
   const data={};
   keys.forEach(k=>{ try{ const v=localStorage.getItem(k); if(v!==null) data[k]=JSON.parse(v); }catch(e){} });
   const blob=new Blob([JSON.stringify({app:"fivvy",version:1,exportedAt:new Date().toISOString(),data},null,2)],{type:"application/json"});
-  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="fivvy-respaldo-"+todayISO()+".json";
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=tr("fivvy-respaldo")+"-"+todayISO()+".json";
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 }
 
@@ -962,11 +1256,11 @@ function exportPDF(txs, accounts) {
   const sav = txs.filter(t=>t.type==="e"&&t.cat==="Ahorro").reduce((s,t)=>s+Math.abs(t.amount),0);
   const rows = [...txs].sort((a,b)=>txISO(b).localeCompare(txISO(a))).map(t=>`
     <tr><td>${esc(showDate(t))}</td><td>${esc(t.name)}</td><td>${esc(catLabel(t.cat))}</td>
-    <td>${esc(accounts.find(a=>a.id===t.accountId)?.name ?? "General")}</td>
+    <td>${esc(accounts.find(a=>a.id===t.accountId)?.name ?? tr("General"))}</td>
     <td style="text-align:right;color:${t.type==="i"?"#1a7a4a":"#c0392b"}">${t.type==="i"?"+":"-"}${fmt(t.amount)}</td></tr>`).join("");
   const w = window.open("","_blank");
-  if(!w){ alert("Tu navegador bloqueó la ventana. Permite las ventanas emergentes e intenta de nuevo."); return; }
-  w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"/><title>fivvy-movimientos</title>
+  if(!w){ alert(tr("Tu navegador bloqueó la ventana. Permite las ventanas emergentes e intenta de nuevo.")); return; }
+  w.document.write(`<!DOCTYPE html><html lang="${LANG}"><head><meta charset="UTF-8"/><title>${tr("fivvy-movimientos")}</title>
   <style>
   body{font-family:Arial,Helvetica,sans-serif;color:#0f0f0f;margin:32px}
   h1{font-size:22px;margin:0 0 4px} .sub{color:#8a8680;font-size:12px;margin-bottom:20px}
@@ -977,11 +1271,11 @@ function exportPDF(txs, accounts) {
   th:last-child{text-align:right}
   .note{margin-top:24px;font-size:10px;color:#8a8680}
   </style></head><body>
-  <h1>fivvy. · Reporte de movimientos</h1>
-  <div class="sub">Generado el ${new Date().toLocaleDateString("es-EC")} · ${txs.length} movimientos</div>
-  <div class="sum"><div><b>Ingresos:</b> ${fmt(inc)}</div><div><b>Gastos:</b> ${fmt(exp)}</div><div><b>Metas:</b> ${fmt(sav)}</div><div><b>Balance:</b> ${inc-exp-sav<0?"-":""}${fmt(inc-exp-sav)}</div></div>
-  <table><thead><tr><th>Fecha</th><th>Descripción</th><th>Categoría</th><th>Cuenta</th><th>Monto</th></tr></thead><tbody>${rows}</tbody></table>
-  <div class="note">Reporte generado a partir de los datos que registraste en fivvy. No constituye asesoría financiera.</div>
+  <h1>${tr("fivvy. · Reporte de movimientos")}</h1>
+  <div class="sub">${tr("Generado el")} ${new Date().toLocaleDateString(LOC())} · ${txs.length} ${tr("movimientos")}</div>
+  <div class="sum"><div><b>${tr("Ingresos")}:</b> ${fmt(inc)}</div><div><b>${tr("Gastos")}:</b> ${fmt(exp)}</div><div><b>${tr("Metas")}:</b> ${fmt(sav)}</div><div><b>${tr("Balance")}:</b> ${inc-exp-sav<0?"-":""}${fmt(inc-exp-sav)}</div></div>
+  <table><thead><tr>${["Fecha","Descripción","Categoría","Cuenta","Monto"].map(h=>`<th>${tr(h)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>
+  <div class="note">${tr("Reporte generado a partir de los datos que registraste en fivvy. No constituye asesoría financiera.")}</div>
   <script>window.onload=function(){setTimeout(function(){window.print();},300);};<\/script>
   </body></html>`);
   w.document.close();
@@ -1004,8 +1298,8 @@ function exportReportPDF(byMonth, cur, last6, monthLongFn) {
       <td style="text-align:right">${ch===null?"—":(ch>0?"+":"")+ch.toFixed(0)+"%"}</td></tr>`;
   }).join("");
   const w = window.open("","_blank");
-  if(!w){ alert("Tu navegador bloqueó la ventana. Permite las ventanas emergentes e intenta de nuevo."); return; }
-  w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"/><title>fivvy-reporte</title>
+  if(!w){ alert(tr("Tu navegador bloqueó la ventana. Permite las ventanas emergentes e intenta de nuevo.")); return; }
+  w.document.write(`<!DOCTYPE html><html lang="${LANG}"><head><meta charset="UTF-8"/><title>${tr("fivvy-reporte")}</title>
   <style>
   body{font-family:Arial,Helvetica,sans-serif;color:#0f0f0f;margin:32px}
   h1{font-size:22px;margin:0 0 4px} h2{font-size:15px;margin:26px 0 8px;text-transform:capitalize}
@@ -1015,22 +1309,22 @@ function exportReportPDF(byMonth, cur, last6, monthLongFn) {
   td{border-bottom:1px solid #e0ddd8;padding:6px 4px}
   .note{margin-top:24px;font-size:10px;color:#8a8680}
   </style></head><body>
-  <h1>fivvy. · Reporte</h1>
-  <div class="sub">Generado el ${new Date().toLocaleDateString("es-EC")}</div>
-  <h2>Gastos por categoría · ${esc(monthLongFn(cur))}</h2>
-  <table><thead><tr><th>Categoría</th><th>Monto</th><th>%</th><th></th></tr></thead><tbody>${catRows||'<tr><td colspan="4">Sin gastos en este mes</td></tr>'}</tbody>
-  <tfoot><tr><td><b>Total gastado</b></td><td style="text-align:right"><b>${fmt(byMonth[cur].e)}</b></td><td></td><td></td></tr></tfoot></table>
-  <h2>Comparativa mes a mes</h2>
-  <table><thead><tr><th>Mes</th><th>Ingresos</th><th>Gastos</th><th>Metas</th><th>Balance</th><th>Gastos vs mes ant.</th></tr></thead><tbody>${mRows}</tbody></table>
-  <div class="note">Reporte generado a partir de los datos que registraste en fivvy. No constituye asesoría financiera.</div>
+  <h1>${tr("fivvy. · Reporte")}</h1>
+  <div class="sub">${tr("Generado el")} ${new Date().toLocaleDateString(LOC())}</div>
+  <h2>${tr("Gastos por categoría")} · ${esc(monthLongFn(cur))}</h2>
+  <table><thead><tr><th>${tr("Categoría")}</th><th>${tr("Monto")}</th><th>%</th><th></th></tr></thead><tbody>${catRows||`<tr><td colspan="4">${tr("Sin gastos en este mes")}</td></tr>`}</tbody>
+  <tfoot><tr><td><b>${tr("Total gastado")}</b></td><td style="text-align:right"><b>${fmt(byMonth[cur].e)}</b></td><td></td><td></td></tr></tfoot></table>
+  <h2>${tr("Comparativa mes a mes")}</h2>
+  <table><thead><tr>${["Mes","Ingresos","Gastos","Metas","Balance","Gastos vs mes ant."].map(h=>`<th>${tr(h)}</th>`).join("")}</tr></thead><tbody>${mRows}</tbody></table>
+  <div class="note">${tr("Reporte generado a partir de los datos que registraste en fivvy. No constituye asesoría financiera.")}</div>
   <script>window.onload=function(){setTimeout(function(){window.print();},300);};<\/script>
   </body></html>`);
   w.document.close();
 }
 
 // ── REPORTES (Pro) ────────────────────────────────────────────────
-const monthLabel = k => { const [y,m]=k.split("-"); return new Date(+y,+m-1,1).toLocaleDateString("es-EC",{month:"short",year:"2-digit"}); };
-const monthLong  = k => { const [y,m]=k.split("-"); return new Date(+y,+m-1,1).toLocaleDateString("es-EC",{month:"long",year:"numeric"}); };
+const monthLabel = k => { const [y,m]=k.split("-"); return new Date(+y,+m-1,1).toLocaleDateString(LOC(),{month:"short",year:"2-digit"}); };
+const monthLong  = k => { const [y,m]=k.split("-"); return new Date(+y,+m-1,1).toLocaleDateString(LOC(),{month:"long",year:"numeric"}); };
 
 function ReportsView({ txs, accounts }) {
   const byMonth = useMemo(()=>{
@@ -1049,7 +1343,7 @@ function ReportsView({ txs, accounts }) {
   const [sel,setSel] = useState("");
   const cur = sel && byMonth[sel] ? sel : months[months.length-1];
 
-  if(months.length===0) return <div className="empty">registra movimientos para ver tus reportes</div>;
+  if(months.length===0) return <div className="empty">{tr("registra movimientos para ver tus reportes")}</div>;
 
   const catRows = Object.entries(byMonth[cur].cats).sort((a,b)=>b[1]-a[1]);
   const totalExp = byMonth[cur].e || 1;
@@ -1058,17 +1352,17 @@ function ReportsView({ txs, accounts }) {
 
   return (<>
     <div style={{display:"flex",gap:".6rem",marginBottom:"1.25rem"}}>
-      <button className="btn-main" onClick={()=>exportReportPDF(byMonth,cur,last6,monthLong)}>⬇ Reporte en PDF</button>
-      <button className="btn-main" style={{background:"var(--green)"}} onClick={()=>exportReportXLSX(byMonth,cur,monthLong,txs,accounts)}>⬇ Reporte en Excel</button>
+      <button className="btn-main" onClick={()=>exportReportPDF(byMonth,cur,last6,monthLong)}>{tr("⬇ Reporte en PDF")}</button>
+      <button className="btn-main" style={{background:"var(--green)"}} onClick={()=>exportReportXLSX(byMonth,cur,monthLong,txs,accounts)}>{tr("⬇ Reporte en Excel")}</button>
     </div>
     <div className="sec-lbl" style={{marginBottom:"1rem"}}>
-      Gastos por categoría
+      {tr("Gastos por categoría")}
       <select className="inp" style={{width:"auto",padding:".35rem .6rem",fontSize:".75rem"}} value={cur} onChange={e=>setSel(e.target.value)}>
         {[...months].reverse().map(k=><option key={k} value={k}>{monthLong(k)}</option>)}
       </select>
     </div>
     <div className="form-card">
-      {catRows.length===0&&<div className="empty" style={{padding:"1rem 0"}}>sin gastos en este mes</div>}
+      {catRows.length===0&&<div className="empty" style={{padding:"1rem 0"}}>{tr("sin gastos en este mes")}</div>}
       {catRows.map(([c,v])=>{
         const pct=(v/totalExp)*100;
         return(
@@ -1081,18 +1375,18 @@ function ReportsView({ txs, accounts }) {
         );
       })}
       <div style={{display:"flex",justifyContent:"space-between",fontSize:".8rem",color:"var(--muted)",borderTop:"1px solid var(--line)",paddingTop:".7rem",marginTop:".4rem"}}>
-        <span>Total gastado</span><span style={{fontFamily:"var(--mono)"}}>{fmt(byMonth[cur].e)}</span>
+        <span>{tr("Total gastado")}</span><span style={{fontFamily:"var(--mono)"}}>{fmt(byMonth[cur].e)}</span>
       </div>
     </div>
 
-    <div className="sec-lbl" style={{marginBottom:"1rem"}}>Comparativa mes a mes</div>
+    <div className="sec-lbl" style={{marginBottom:"1rem"}}>{tr("Comparativa mes a mes")}</div>
     <div className="form-card">
       <div style={{display:"flex",alignItems:"flex-end",gap:".6rem",height:140,marginBottom:".5rem"}}>
         {last6.map(k=>(
           <div key={k} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",height:"100%",justifyContent:"flex-end"}}>
             <div style={{display:"flex",alignItems:"flex-end",gap:3,height:"100%"}}>
-              <div title={"Ingresos "+fmt(byMonth[k].i)} style={{width:14,height:`${(byMonth[k].i/maxVal)*100}%`,background:"var(--green)",borderRadius:"2px 2px 0 0",minHeight:byMonth[k].i?2:0}}/>
-              <div title={"Gastos "+fmt(byMonth[k].e)} style={{width:14,height:`${(byMonth[k].e/maxVal)*100}%`,background:"var(--red)",borderRadius:"2px 2px 0 0",minHeight:byMonth[k].e?2:0}}/>
+              <div title={tr("Ingresos")+" "+fmt(byMonth[k].i)} style={{width:14,height:`${(byMonth[k].i/maxVal)*100}%`,background:"var(--green)",borderRadius:"2px 2px 0 0",minHeight:byMonth[k].i?2:0}}/>
+              <div title={tr("Gastos")+" "+fmt(byMonth[k].e)} style={{width:14,height:`${(byMonth[k].e/maxVal)*100}%`,background:"var(--red)",borderRadius:"2px 2px 0 0",minHeight:byMonth[k].e?2:0}}/>
             </div>
           </div>
         ))}
@@ -1101,13 +1395,13 @@ function ReportsView({ txs, accounts }) {
         {last6.map(k=><div key={k} style={{flex:1,textAlign:"center",fontFamily:"var(--mono)",fontSize:".62rem",color:"var(--muted)"}}>{monthLabel(k)}</div>)}
       </div>
       <div style={{display:"flex",gap:"1rem",fontSize:".7rem",color:"var(--muted)",marginBottom:"1rem"}}>
-        <span><span style={{display:"inline-block",width:8,height:8,background:"var(--green)",marginRight:4}}/>Ingresos</span>
-        <span><span style={{display:"inline-block",width:8,height:8,background:"var(--red)",marginRight:4}}/>Gastos</span>
+        <span><span style={{display:"inline-block",width:8,height:8,background:"var(--green)",marginRight:4}}/>{tr("Ingresos")}</span>
+        <span><span style={{display:"inline-block",width:8,height:8,background:"var(--red)",marginRight:4}}/>{tr("Gastos")}</span>
       </div>
       <div style={{overflowX:"auto"}}>
       <table style={{width:"100%",borderCollapse:"collapse",fontSize:".78rem"}}>
         <thead><tr style={{textAlign:"right",color:"var(--muted)",fontFamily:"var(--mono)",fontSize:".62rem",textTransform:"uppercase"}}>
-          <th style={{textAlign:"left",padding:".3rem 0"}}>Mes</th><th>Ingresos</th><th>Gastos</th><th>Metas</th><th>Balance</th><th>Gastos vs mes ant.</th></tr></thead>
+          <th style={{textAlign:"left",padding:".3rem 0"}}>{tr("Mes")}</th><th>{tr("Ingresos")}</th><th>{tr("Gastos")}</th><th>{tr("Metas")}</th><th>{tr("Balance")}</th><th>{tr("Gastos vs mes ant.")}</th></tr></thead>
         <tbody>
           {[...last6].reverse().map(k=>{
             const idx=months.indexOf(k); const prev=idx>0?byMonth[months[idx-1]].e:null;
@@ -1134,7 +1428,12 @@ function ReportsView({ txs, accounts }) {
 // ── MAIN APP ──────────────────────────────────────────────────────
 export default function App() {
   const [init] = useState(initData);
+  const [lang, setLang] = useState(detectLang);
+  LANG = lang;
+  useEffect(()=>{ try{document.documentElement.lang=lang;}catch(e){} },[lang]);
+  const switchLang = l => { setLang(l); save("fivvy_lang",l); };
   const [demoMode, setDemoMode] = useState(init.demo);
+  DEMO = demoMode;
   const [tab,      setTab]      = useState("dashboard");
   const [isPro,    setIsPro]    = useState(()=>!!load("fivvy_license",null) && load("fivvy_pro",false));
   const [txs,      setTxs]      = useState(()=>init.txs);
@@ -1185,7 +1484,7 @@ export default function App() {
 
   dataRef.current = {txs,accounts,goals,debts,budgetLimits,nextId};
   sessRef.current = session;
-  const hora = () => new Date().toLocaleTimeString("es-EC",{hour:"2-digit",minute:"2-digit"});
+  const hora = () => new Date().toLocaleTimeString(LOC(),{hour:"2-digit",minute:"2-digit"});
 
   const doLogout = () => {
     try{localStorage.removeItem("fivvy_session");localStorage.removeItem("fivvy_sync_user");}catch(e){}
@@ -1198,12 +1497,12 @@ export default function App() {
       const n = toSession(await sbAuth("token?grant_type=refresh_token",{refresh_token:s.refresh_token}));
       if(!n) throw new Error("x");
       sessRef.current=n; setSession(n); save("fivvy_session",n); return n;
-    }catch(e){ doLogout(); setSyncMsg("Tu sesión venció. Inicia sesión de nuevo."); return null; }
+    }catch(e){ doLogout(); setSyncMsg(tr("Tu sesión venció. Inicia sesión de nuevo.")); return null; }
   };
   const pushNow = async () => {
     const s = await freshSession(); if(!s) return;
-    try{ await sbPut(s,{...dataRef.current,updatedAt:updatedRef.current}); setSyncMsg("Sincronizado · "+hora()); }
-    catch(e){ setSyncMsg("No se pudo sincronizar. Se reintentará con el próximo cambio."); }
+    try{ await sbPut(s,{...dataRef.current,updatedAt:updatedRef.current}); setSyncMsg(tr("Sincronizado")+" · "+hora()); }
+    catch(e){ setSyncMsg(tr("No se pudo sincronizar. Se reintentará con el próximo cambio.")); }
   };
   const applyRemote = d => {
     skipRef.current=true; setTimeout(()=>{skipRef.current=false;},1500);
@@ -1218,19 +1517,19 @@ export default function App() {
   const runSync = async () => {
     const s = await freshSession(); if(!s) return;
     try{
-      setSyncMsg("Sincronizando…");
+      setSyncMsg(tr("Sincronizando…"));
       const remote = await sbGet(s);
       const linked = load("fivvy_sync_user",null)===s.user.id;
       if(!remote){
         if(!updatedRef.current){ updatedRef.current=Date.now(); save("fivvy_updated",updatedRef.current); }
         await sbPut(s,{...dataRef.current,updatedAt:updatedRef.current});
-        save("fivvy_sync_user",s.user.id); setSyncReady(true); setSyncMsg("Sincronizado · "+hora()); return;
+        save("fivvy_sync_user",s.user.id); setSyncReady(true); setSyncMsg(tr("Sincronizado")+" · "+hora()); return;
       }
       if(!linked){ setSyncChoice(remote); setSyncMsg(""); return; }
       if((remote.updatedAt||0)>updatedRef.current) applyRemote(remote);
       else if(updatedRef.current>(remote.updatedAt||0)) await sbPut(s,{...dataRef.current,updatedAt:updatedRef.current});
-      setSyncReady(true); setSyncMsg("Sincronizado · "+hora());
-    }catch(e){ setSyncMsg("No se pudo conectar con la nube."); }
+      setSyncReady(true); setSyncMsg(tr("Sincronizado")+" · "+hora());
+    }catch(e){ setSyncMsg(tr("No se pudo conectar con la nube.")); }
   };
   const onRecover = async email => {
     try{ await sbAuth("recover",{email}); return null; }catch(e){ return e.message; }
@@ -1249,7 +1548,7 @@ export default function App() {
     try{
       const d = await sbAuth(mode==="signup"?"signup":"token?grant_type=password",{email,password});
       const n = toSession(d);
-      if(!n) return "Revisa tu correo para confirmar la cuenta y luego inicia sesión.";
+      if(!n) return tr("Revisa tu correo para confirmar la cuenta y luego inicia sesión.");
       save("fivvy_session",n); sessRef.current=n; setSession(n); return null;
     }catch(e){ return e.message; }
   };
@@ -1257,7 +1556,7 @@ export default function App() {
     const s = await freshSession(); if(!s) return;
     if(which==="remote") applyRemote(syncChoice);
     else { updatedRef.current=Date.now(); save("fivvy_updated",updatedRef.current); try{await sbPut(s,{...dataRef.current,updatedAt:updatedRef.current});}catch(e){} }
-    save("fivvy_sync_user",s.user.id); setSyncChoice(null); setSyncReady(true); setSyncMsg("Sincronizado · "+hora());
+    save("fivvy_sync_user",s.user.id); setSyncChoice(null); setSyncReady(true); setSyncMsg(tr("Sincronizado")+" · "+hora());
   };
   // al abrir la app o iniciar sesión (solo Pro)
   useEffect(()=>{ if(isPro&&session&&!demoMode) runSync(); /* eslint-disable-next-line */ },[isPro,demoMode,session&&session.user.id]);
@@ -1278,7 +1577,7 @@ export default function App() {
   },[txs,accounts,goals,debts,budgetLimits,nextId]);
   useEffect(()=>{if(!demoMode)save("fivvy_debts",debts);},[debts,demoMode]);
 
-  const accName = id => accounts.find(a=>a.id===id)?.name ?? "";
+  const accName = id => { const a=accounts.find(a=>a.id===id); return a?an(a):""; };
 
   // Sale del modo demostración: descarta TODO el ejemplo (y lo que se haya probado) y empieza vacío
   const exitDemo = () => {
@@ -1386,18 +1685,18 @@ export default function App() {
       <h2>{title}</h2>
       <p>{desc}</p>
       <ul>{features.map(f=><li key={f}>{f}</li>)}</ul>
-      <button className="btn-pay" onClick={()=>setModal("upgrade")}>Ver planes →</button>
+      <button className="btn-pay" onClick={()=>setModal("upgrade")}>{tr("Ver planes →")}</button>
     </div>
   );
 
   const TABS = [
-    {id:"dashboard",   label:"Inicio"},
-    {id:"movements",   label:"Movimientos"},
-    {id:"accounts",    label:"Cuentas"},
-    {id:"budget",      label:"Presupuesto"},
-    {id:"goals",       label:"Metas",   pro:true},
-    {id:"debts",       label:"Deudas",  pro:true},
-    {id:"reports",     label:"Reportes", pro:true},
+    {id:"dashboard",   label:tr("Inicio")},
+    {id:"movements",   label:tr("Movimientos")},
+    {id:"accounts",    label:tr("Cuentas")},
+    {id:"budget",      label:tr("Presupuesto")},
+    {id:"goals",       label:tr("Metas"),   pro:true},
+    {id:"debts",       label:tr("Deudas"),  pro:true},
+    {id:"reports",     label:tr("Reportes"), pro:true},
   ];
 
   return (
@@ -1409,9 +1708,13 @@ export default function App() {
         <header className="header">
           <div className="logo">fivvy<em>.</em></div>
           <div style={{display:"flex",gap:".6rem",alignItems:"center"}}>
+            <div className="lang-toggle" role="group" aria-label={tr("Idioma")}>
+              <button type="button" className={lang==="es"?"on":""} aria-pressed={lang==="es"} onClick={()=>switchLang("es")}>ES</button>
+              <button type="button" className={lang==="en"?"on":""} aria-pressed={lang==="en"} onClick={()=>switchLang("en")}>EN</button>
+            </div>
             <span className={`badge ${isPro?"pro":""}`}>{isPro?"Pro ★":"Free"}</span>
-            {!isPro&&<button className="btn-upgrade" onClick={()=>setModal("upgrade")}>Mejorar</button>}
-            {isPro&&<button className="btn-upgrade" style={{background:"none",color:"var(--ink)",border:"1px solid var(--line)"}} onClick={()=>setModal("sync")}>{session&&syncReady?"☁ ✓":"☁ Nube"}</button>}
+            {!isPro&&<button className="btn-upgrade" onClick={()=>setModal("upgrade")}>{tr("Mejorar")}</button>}
+            {isPro&&<button className="btn-upgrade" style={{background:"none",color:"var(--ink)",border:"1px solid var(--line)"}} onClick={()=>setModal("sync")}>{session&&syncReady?"☁ ✓":tr("☁ Nube")}</button>}
           </div>
         </header>
 
@@ -1431,7 +1734,7 @@ export default function App() {
           <div className="accounts-grid" style={{marginBottom:"1rem"}}>
             <div className={`account-card all ${selAcc==="all"?"selected":""}`} onClick={()=>setSelAcc("all")}>
               <div className="acc-icon">📊</div>
-              <div className="acc-name">Todas</div>
+              <div className="acc-name">{tr("Todas")}</div>
               <div className="acc-bal" style={{color:"var(--muted)"}}>
                 {fmtS(txs.reduce((s,t)=>s+(t.type==="i"?t.amount:-Math.abs(t.amount)),0))}
               </div>
@@ -1441,7 +1744,7 @@ export default function App() {
               return (
                 <div key={a.id} className={`account-card ${selAcc===a.id?"selected":""}`} onClick={()=>setSelAcc(a.id)}>
                   <div className="acc-icon">{a.icon}</div>
-                  <div className="acc-name">{a.name}</div>
+                  <div className="acc-name">{an(a)}</div>
                   <div className="acc-bal" style={{color:bal>=0?"var(--green)":"var(--red)"}}>{fmtS(bal)}</div>
                 </div>
               );
@@ -1450,33 +1753,33 @@ export default function App() {
 
           {demoMode&&(
             <div className="demo-note" role="status">
-              <span>Estás viendo datos de ejemplo. Prueba agregando un gasto ficticio</span>
-              <button type="button" onClick={exitDemo}>Empezar con mis datos</button>
+              <span>{tr("Estás viendo datos de ejemplo. Prueba agregando un gasto ficticio")}</span>
+              <button type="button" onClick={exitDemo}>{tr("Empezar con mis datos")}</button>
             </div>
           )}
 
           <div className="hero">
-            <div className="hero-label">{selAcc==="all"?"Balance total":"Balance · "+accName(selAcc)}</div>
+            <div className="hero-label">{selAcc==="all"?tr("Balance total"):tr("Balance")+" · "+accName(selAcc)}</div>
             <div className={`hero-amt ${balance>=0?"pos":"neg"}`}>{fmtS(balance)}</div>
             <div className="hero-sub">
-              <div><div className="stat-label">Ingresos</div><div className="stat-val pos">{fmt(income)}</div></div>
-              <div><div className="stat-label">Gastos</div><div className="stat-val neg">{fmt(expenses)}</div></div>
-              <div><div className="stat-label">En metas</div><div className="stat-val" style={{color:"var(--gold)"}}>{fmt(toGoals)}</div></div>
+              <div><div className="stat-label">{tr("Ingresos")}</div><div className="stat-val pos">{fmt(income)}</div></div>
+              <div><div className="stat-label">{tr("Gastos")}</div><div className="stat-val neg">{fmt(expenses)}</div></div>
+              <div><div className="stat-label">{tr("En metas")}</div><div className="stat-val" style={{color:"var(--gold)"}}>{fmt(toGoals)}</div></div>
             </div>
             {isPro && selAcc==="all" && (goals.length>0||debts.length>0) && (
-              <div className="hero-net" title="Saldo disponible + ahorrado en metas − deudas pendientes">
-                Patrimonio neto <b className={netWorth>=0?"pos":"neg"}>{fmtS(netWorth)}</b>
-                <span>saldo + metas − deudas</span>
+              <div className="hero-net" title={tr("Saldo disponible + ahorrado en metas − deudas pendientes")}>
+                {tr("Patrimonio neto")} <b className={netWorth>=0?"pos":"neg"}>{fmtS(netWorth)}</b>
+                <span>{tr("saldo + metas − deudas")}</span>
               </div>
             )}
           </div>
 
           <AddForm form={form} setForm={setForm} onAdd={addTx} accounts={accounts} goals={isPro?goals:[]} debts={isPro?debts:[]} isPro={isPro}/>
 
-          <div className="sec-lbl">Recientes</div>
+          <div className="sec-lbl">{tr("Recientes")}</div>
           <div className="tx-list">
             {filteredTxs.length===0
-              ?<div className="empty">sin movimientos</div>
+              ?<div className="empty">{tr("sin movimientos")}</div>
               :filteredTxs.slice(0,5).map(t=><TxRow key={t.id} t={t} showDel={false} onDel={delTx} accName={accounts.length>1?accName(t.accountId):""}/>)
             }
           </div>
@@ -1488,15 +1791,15 @@ export default function App() {
 
           {/* Search */}
           <div className="search-bar">
-            <input className="search-inp" placeholder="🔍 Buscar movimientos..." value={search} onChange={e=>setSearch(e.target.value)}/>
-            <button className="filter-btn" onClick={()=>exportExcel(filteredTxs,accounts)} title="Exportar Excel">
-              ⬇ Excel
+            <input className="search-inp" placeholder={tr("🔍 Buscar movimientos...")} value={search} onChange={e=>setSearch(e.target.value)}/>
+            <button className="filter-btn" onClick={()=>exportExcel(filteredTxs,accounts)} title={tr("Exportar Excel")}>
+              {tr("⬇ Excel")}
             </button>
-            <button className="filter-btn" onClick={()=>isPro?exportPDF(filteredTxs,accounts):setModal("upgrade")} title="Exportar PDF">
+            <button className="filter-btn" onClick={()=>isPro?exportPDF(filteredTxs,accounts):setModal("upgrade")} title={tr("Exportar PDF")}>
               ⬇ PDF{!isPro?" 🔒":""}
             </button>
-            <button className="filter-btn" onClick={exportBackup} title="Descargar un respaldo de tus datos (JSON)">
-              ⬇ Respaldo
+            <button className="filter-btn" onClick={exportBackup} title={tr("Descargar un respaldo de tus datos (JSON)")}>
+              {tr("⬇ Respaldo")}
             </button>
           </div>
 
@@ -1505,29 +1808,29 @@ export default function App() {
             {["todos","i","e"].map(f=>(
               <button key={f} className={`filter-btn ${filterType===f?"on":""}`}
                 onClick={()=>{setFilterType(f);setFilterCat("todas");}}>
-                {f==="todos"?"Todos":f==="i"?"Ingresos":"Gastos"}
+                {f==="todos"?tr("Todos"):f==="i"?tr("Ingresos"):tr("Gastos")}
               </button>
             ))}
             <div style={{width:"1px",background:"var(--line)",margin:"0 .25rem"}}/>
             {["todas",...(filterType==="i"?Object.keys(INCOME_CATS):filterType==="e"?Object.keys(CATS):[...new Set([...Object.keys(CATS),...Object.keys(INCOME_CATS)])])].map(c=>(
               <button key={c} className={`filter-btn ${filterCat===c?"on":""}`}
                 onClick={()=>setFilterCat(c)}>
-                {c==="todas"?"Todas":catLabel(c)}
+                {c==="todas"?tr("Todas"):catLabel(c)}
               </button>
             ))}
           </div>
 
           <div className="sec-lbl">
-            <span>{filteredTxs.length} registros</span>
+            <span>{filteredTxs.length} {tr("registros")}</span>
             {(search||filterCat!=="todas"||filterType!=="todos")&&
               <button className="filter-btn" onClick={()=>{setSearch("");setFilterCat("todas");setFilterType("todos");}}>
-                Limpiar filtros ✕
+                {tr("Limpiar filtros ✕")}
               </button>
             }
           </div>
           <div className="tx-list">
             {filteredTxs.length===0
-              ?<div className="empty">sin resultados</div>
+              ?<div className="empty">{tr("sin resultados")}</div>
               :filteredTxs.map(t=><TxRow key={t.id} t={t} showDel={true} onDel={delTx} onEdit={setEditTx} accName={accounts.length>1?accName(t.accountId):""}/>)
             }
           </div>
@@ -1536,8 +1839,8 @@ export default function App() {
         {/* ── CUENTAS ── */}
         {tab==="accounts"&&<>
           <div className="sec-lbl" style={{marginBottom:"1.25rem"}}>
-            Mis cuentas
-            <button className="filter-btn" onClick={()=>setModal("addAccount")}>+ Nueva cuenta</button>
+            {tr("Mis cuentas")}
+            <button className="filter-btn" onClick={()=>setModal("addAccount")}>{tr("+ Nueva cuenta")}</button>
           </div>
           <div className="accounts-grid" style={{marginBottom:"2rem"}}>
             {accounts.map(a=>{
@@ -1550,7 +1853,7 @@ export default function App() {
                     <button className="acc-del" onClick={()=>setAccounts(p=>p.filter(x=>x.id!==a.id))}>✕</button>
                   }
                   <div className="acc-icon" style={{fontSize:"1.6rem"}}>{a.icon}</div>
-                  <div className="acc-name" style={{fontSize:".9rem",marginBottom:".4rem"}}>{a.name}</div>
+                  <div className="acc-name" style={{fontSize:".9rem",marginBottom:".4rem"}}>{an(a)}</div>
                   <div style={{fontFamily:"var(--mono)",fontSize:".78rem",color:bal>=0?"var(--green)":"var(--red)",fontWeight:600,marginBottom:".5rem"}}>{fmtS(bal)}</div>
                   <div style={{fontFamily:"var(--mono)",fontSize:".65rem",color:"var(--muted)"}}>
                     ↑ {fmt(inc)} &nbsp; ↓ {fmt(exp)}
@@ -1560,12 +1863,12 @@ export default function App() {
             })}
           </div>
 
-          <div className="sec-lbl">Movimientos por cuenta</div>
+          <div className="sec-lbl">{tr("Movimientos por cuenta")}</div>
           <div className="filter-row">
-            <button className={`filter-btn ${selAcc==="all"?"on":""}`} onClick={()=>setSelAcc("all")}>Todas</button>
+            <button className={`filter-btn ${selAcc==="all"?"on":""}`} onClick={()=>setSelAcc("all")}>{tr("Todas")}</button>
             {accounts.map(a=>(
               <button key={a.id} className={`filter-btn ${selAcc===a.id?"on":""}`} onClick={()=>setSelAcc(a.id)}>
-                {a.icon} {a.name}
+                {a.icon} {an(a)}
               </button>
             ))}
           </div>
@@ -1579,13 +1882,13 @@ export default function App() {
         {/* ── PRESUPUESTO ── */}
         {tab==="budget"&&<>
           <div className="sec-lbl" style={{marginBottom:"1.25rem"}}>
-            Presupuesto · este mes
-            {budgetCatsFree.length>0&&<button className="filter-btn" onClick={()=>{setBudgetEdit("");setModal("budget");}}>+ Nuevo</button>}
+            {tr("Presupuesto · este mes")}
+            {budgetCatsFree.length>0&&<button className="filter-btn" onClick={()=>{setBudgetEdit("");setModal("budget");}}>{tr("+ Nuevo")}</button>}
           </div>
-          {budgets.length===0&&<div className="empty">aún no tienes presupuestos<br/>toca “+ Nuevo” para crear el primero</div>}
+          {budgets.length===0&&<div className="empty">{tr("aún no tienes presupuestos")}<br/>{tr("toca “+ Nuevo” para crear el primero")}</div>}
           {budgets.length>0&&<div style={{display:"flex",justifyContent:"space-between",fontFamily:"var(--mono)",fontSize:".72rem",color:"var(--muted)",marginBottom:"1rem"}}>
-            <span>Presupuestado {fmt(budgets.reduce((s,b)=>s+b.limit,0))}</span>
-            <span>Gastado {fmt(budgets.reduce((s,b)=>s+b.spent,0))}</span>
+            <span>{tr("Presupuestado")} {fmt(budgets.reduce((s,b)=>s+b.limit,0))}</span>
+            <span>{tr("Gastado")} {fmt(budgets.reduce((s,b)=>s+b.spent,0))}</span>
           </div>}
           <div className="bud-list">
             {budgets.map(b=>{
@@ -1594,13 +1897,13 @@ export default function App() {
               return(
                 <div key={b.cat} className="bud">
                   <div className="bud-head">
-                    <div className="bud-cat">{b.cat}</div>
+                    <div className="bud-cat">{catLabel(b.cat)}</div>
                     <div className="bud-nums">{fmt(b.spent)} / {fmt(b.limit)}
-                      <button className="del-btn" style={{opacity:.6,marginLeft:".4rem"}} title="Editar" onClick={()=>{setBudgetEdit(b.cat);setModal("budget");}}>✎</button>
+                      <button className="del-btn" style={{opacity:.6,marginLeft:".4rem"}} title={tr("Editar")} onClick={()=>{setBudgetEdit(b.cat);setModal("budget");}}>✎</button>
                     </div>
                   </div>
                   <div className="track"><div className="fill" style={{width:`${pct}%`,background:color}}/></div>
-                  <div className="bud-pct" style={{color}}>{pctTxt((b.spent/b.limit)*100)}%{b.spent>b.limit?" · te pasaste del límite":pct>90?" · cerca del límite":""}</div>
+                  <div className="bud-pct" style={{color}}>{pctTxt((b.spent/b.limit)*100)}%{b.spent>b.limit?" · "+tr("te pasaste del límite"):pct>90?" · "+tr("cerca del límite"):""}</div>
                 </div>
               );
             })}
@@ -1610,10 +1913,10 @@ export default function App() {
         {/* ── METAS ── */}
         {tab==="goals"&&isPro&&<>
           <div className="sec-lbl" style={{marginBottom:"1.25rem"}}>
-            Metas de ahorro
-            <button className="filter-btn" onClick={()=>setModal("addGoal")}>+ Nueva meta</button>
+            {tr("Metas de ahorro")}
+            <button className="filter-btn" onClick={()=>setModal("addGoal")}>{tr("+ Nueva meta")}</button>
           </div>
-          {goals.length===0&&<div className="empty">sin metas aún</div>}
+          {goals.length===0&&<div className="empty">{tr("sin metas aún")}</div>}
           {goals.map(g=>{
             const pct=Math.min((g.saved/g.target)*100,100);
             const remaining=g.target-g.saved;
@@ -1622,20 +1925,20 @@ export default function App() {
                 <div className="goal-head">
                   <div style={{fontSize:"1.5rem",marginRight:".75rem"}}>{g.icon}</div>
                   <div className="goal-info">
-                    <div className="goal-name">{g.name}</div>
-                    <div className="goal-detail">{fmt(g.saved)} ahorrado de {fmt(g.target)}</div>
+                    <div className="goal-name">{dn(g.name)}</div>
+                    <div className="goal-detail">{tr("{a} ahorrado de {b}",{a:fmt(g.saved),b:fmt(g.target)})}</div>
                   </div>
                   <div style={{display:"flex",gap:".4rem"}}>
                     <button className="goal-add-btn" onClick={()=>{
-                      const n=parseFloat(prompt("¿Cuánto agregar al ahorro?"));
+                      const n=parseFloat(prompt(tr("¿Cuánto agregar al ahorro?")));
                       if(!isNaN(n)&&n>0) setGoals(p=>p.map(x=>x.id===g.id?{...x,saved:x.saved+n}:x));
-                    }}>+ Ahorrar</button>
-                    <button className="del-btn" style={{opacity:.4}} onClick={()=>{ if(window.confirm("¿Eliminar la meta \""+g.name+"\"? Los movimientos ya registrados no se borran.")) setGoals(p=>p.filter(x=>x.id!==g.id)); }}>✕</button>
+                    }}>{tr("+ Ahorrar")}</button>
+                    <button className="del-btn" style={{opacity:.4}} onClick={()=>{ if(window.confirm(tr("¿Eliminar la meta \"{n}\"? Los movimientos ya registrados no se borran.",{n:g.name}))) setGoals(p=>p.filter(x=>x.id!==g.id)); }}>✕</button>
                   </div>
                 </div>
                 <div className="track"><div className="fill" style={{width:`${pct}%`,background:g.color}}/></div>
                 <div className="goal-pct" style={{color:g.color}}>
-                  {pctTxt((g.saved/g.target)*100)}%{g.saved>g.target?` · ✅ Superada por ${fmt(g.saved-g.target)}`:pct>=100?" · ✅ Completada":` · Faltan ${fmt(remaining)}`}
+                  {pctTxt((g.saved/g.target)*100)}%{g.saved>g.target?` · ✅ ${tr("Superada por {a}",{a:fmt(g.saved-g.target)})}`:pct>=100?" · ✅ "+tr("Completada"):" · "+tr("Faltan {a}",{a:fmt(remaining)})}
                 </div>
               </div>
             );
@@ -1648,23 +1951,23 @@ export default function App() {
         {/* ── DEUDAS ── */}
         {tab==="debts"&&isPro&&<>
           <div className="sec-lbl" style={{marginBottom:"1.25rem"}}>
-            Deudas y préstamos
-            <button className="filter-btn" onClick={()=>setModal("addDebt")}>+ Nueva deuda</button>
+            {tr("Deudas y préstamos")}
+            <button className="filter-btn" onClick={()=>setModal("addDebt")}>{tr("+ Nueva deuda")}</button>
           </div>
 
           {/* Resumen */}
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:".75rem",marginBottom:"1.75rem"}}>
             <div className="form-card" style={{marginBottom:0}}>
-              <div className="stat-label">Deuda total pendiente</div>
+              <div className="stat-label">{tr("Deuda total pendiente")}</div>
               <div className="stat-val neg" style={{fontSize:"1.5rem"}}>{fmt(totalDebt)}</div>
             </div>
             <div className="form-card" style={{marginBottom:0}}>
-              <div className="stat-label">Cuotas mensuales</div>
+              <div className="stat-label">{tr("Cuotas mensuales")}</div>
               <div className="stat-val" style={{fontSize:"1.5rem",color:"var(--gold)"}}>{fmt(monthlyDebt)}</div>
             </div>
           </div>
 
-          {debts.length===0&&<div className="empty">sin deudas registradas</div>}
+          {debts.length===0&&<div className="empty">{tr("sin deudas registradas")}</div>}
           {debts.map(d=>{
             const pending=d.total-d.paid;
             const over=d.paid>d.total;
@@ -1673,23 +1976,23 @@ export default function App() {
               <div key={d.id} className="debt-card">
                 <div className="debt-head">
                   <div>
-                    <div className="debt-name">{d.name}</div>
-                    <div className="debt-meta">{d.creditor}{d.rate>0?` · ${d.rate}% anual`:""}</div>
+                    <div className="debt-name">{dn(d.name)}</div>
+                    <div className="debt-meta">{dn(d.creditor)}{d.rate>0?` · ${d.rate}% ${tr("anual")}`:""}</div>
                   </div>
                   <div style={{display:"flex",alignItems:"center",gap:".5rem"}}>
-                    <div className="debt-amt" style={over?{color:"var(--green)"}:undefined}>{over?"Pagada ✅":fmt(pending)}</div>
-                    <button className="del-btn" style={{opacity:.4}} onClick={()=>{ if(window.confirm("¿Eliminar la deuda \""+d.name+"\"?")) setDebts(p=>p.filter(x=>x.id!==d.id)); }}>✕</button>
+                    <div className="debt-amt" style={over?{color:"var(--green)"}:undefined}>{over?tr("Pagada")+" ✅":fmt(pending)}</div>
+                    <button className="del-btn" style={{opacity:.4}} onClick={()=>{ if(window.confirm(tr("¿Eliminar la deuda \"{n}\"?",{n:d.name}))) setDebts(p=>p.filter(x=>x.id!==d.id)); }}>✕</button>
                   </div>
                 </div>
                 <div className="track"><div className="fill" style={{width:`${pct}%`,background:d.color}}/></div>
                 <div className="debt-progress">
-                  <span>Pagado: {fmt(d.paid)} ({pctTxt((d.paid/d.total)*100)}%){over?` · ${fmt(d.paid-d.total)} de más`:""}</span>
-                  <span>Cuota: {fmt(d.monthly)}/mes</span>
+                  <span>{tr("Pagado")}: {fmt(d.paid)} ({pctTxt((d.paid/d.total)*100)}%){over?` · ${tr("{a} de más",{a:fmt(d.paid-d.total)})}`:""}</span>
+                  <span>{tr("Cuota")}: {fmt(d.monthly)}{tr("/mes")}</span>
                 </div>
                 <button className="goal-add-btn" style={{marginTop:".75rem"}} onClick={()=>{
-                  const n=parseFloat(prompt("¿Cuánto pagaste?"));
+                  const n=parseFloat(prompt(tr("¿Cuánto pagaste?")));
                   if(!isNaN(n)&&n>0) setDebts(p=>p.map(x=>x.id===d.id?{...x,paid:x.paid+n}:x));
-                }}>Registrar pago</button>
+                }}>{tr("Registrar pago")}</button>
               </div>
             );
           })}
@@ -1700,19 +2003,19 @@ export default function App() {
           <div className="footer-top">
             <div className="footer-logo">fivvy<em>.</em></div>
             <div className="footer-links">
-              <a href="/pricing.html">Precios</a>
-              <a href="/support.html">Soporte</a>
-              <a href="/terms.html">Términos</a>
-              <a href="/privacy.html">Privacidad</a>
-              <a href="/refund.html">Reembolsos</a>
+              <a href={pg("pricing")}>{tr("Precios")}</a>
+              <a href={pg("support")}>{tr("Soporte")}</a>
+              <a href={pg("terms")}>{tr("Términos")}</a>
+              <a href={pg("privacy")}>{tr("Privacidad")}</a>
+              <a href={pg("refund")}>{tr("Reembolsos")}</a>
             </div>
           </div>
-          <div className="footer-copy">© 2026 fivvy · Todos los derechos reservados</div>
+          <div className="footer-copy">{tr("© 2026 fivvy · Todos los derechos reservados")}</div>
         </footer>
       </div>
 
       {/* Botón soporte */}
-      <a href="/support.html" className="support-btn" title="Soporte">💬</a>
+      <a href={pg("support")} className="support-btn" title={tr("Soporte")}>💬</a>
 
       {/* MODALS */}
       {modal==="upgrade"&&<UpgradeModal onClose={()=>setModal(null)} onSuccess={()=>{setIsPro(true);setModal(null);if(demoMode)exitDemo();}}/>}

@@ -17,8 +17,10 @@ export const CURRENCIES = {
 export const MAX_UNITS = 10_000_000; // tope por categoría (cantidades excesivas)
 
 /** Convierte texto del usuario a centavos. Devuelve {cents} | {cents:0, empty:true} | {error}. */
-export function parseAmount(input) {
-  const s = String(input ?? "").trim();
+export function parseAmount(input, lang = "es") {
+  let s = String(input ?? "").trim();
+  // En inglés la coma puede ser separador de miles ("1,000" o "1,234.50").
+  if (lang === "en" && /^\d{1,3}(,\d{3})+(\.\d*)?$/.test(s)) s = s.replace(/,/g, "");
   if (s === "") return { cents: 0, empty: true };
   if (/^[-−–]/.test(s)) return { error: "neg" };
   if (!/^(\d+([.,]\d*)?|[.,]\d+)$/.test(s)) return { error: "chars" };
@@ -36,21 +38,35 @@ export const ERROR_TEXT = {
   max:   "La cantidad es demasiado grande. El máximo por categoría es 10.000.000.",
 };
 
+export const CURRENCY_NAMES_EN = {
+  USD: "USD · US dollar", EUR: "EUR · Euro", MXN: "MXN · Mexican peso", COP: "COP · Colombian peso", PEN: "PEN · Peruvian sol",
+  CLP: "CLP · Chilean peso", ARS: "ARS · Argentine peso", BRL: "BRL · Brazilian real", GBP: "GBP · British pound",
+};
+export const ERROR_TEXT_EN = {
+  neg:   "Do not use negative values.",
+  chars: "Enter numbers only (a single decimal separator).",
+  dec:   "Use at most 2 decimals.",
+  max:   "The amount is too large. The maximum per category is 10,000,000.",
+};
+export const errorText = (code, lang = "es") => (lang === "en" ? ERROR_TEXT_EN : ERROR_TEXT)[code];
+
 /** Formato es-EC (miles con punto, decimales con coma). Muestra decimales solo si hacen falta. */
-export function formatMoney(cents, currency = "USD") {
+export function formatMoney(cents, currency = "USD", lang = "es") {
   const c = CURRENCIES[currency] || CURRENCIES.USD;
   const neg = cents < 0;
   const abs = Math.abs(cents);
-  const group = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const en = lang === "en", gs = en ? "," : ".", ds = en ? "." : ",";
+  const group = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, gs);
   let out;
   if (c.dec === 0) out = group(Math.floor((abs + 50) / 100));
   else {
     const units = Math.floor(abs / 100), frac = abs % 100;
-    out = group(units) + (frac ? "," + String(frac).padStart(2, "0") : "");
+    out = group(units) + (frac ? ds + String(frac).padStart(2, "0") : "");
   }
   return (neg ? "-" : "") + c.sym + out;
 }
 
-export function formatPercent(n) {
-  return (Math.round(n * 10) / 10).toString().replace(".", ",") + "%";
+export function formatPercent(n, lang = "es") {
+  const t = (Math.round(n * 10) / 10).toString();
+  return (lang === "en" ? t : t.replace(".", ",")) + "%";
 }
