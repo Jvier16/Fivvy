@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free Small Expenses Calculator | Money Leak by Fivvy</title>
+<meta name="description" content="Find out how much you spend on small everyday purchases and calculate how much you could save each month and each year with this free Fivvy tool.">
+<link rel="canonical" href="https://fivvy.it.com/tools/money-leak/en/">
+<link rel="alternate" hreflang="es" href="https://fivvy.it.com/tools/money-leak">
+<link rel="alternate" hreflang="en" href="https://fivvy.it.com/tools/money-leak/en/">
+<link rel="alternate" hreflang="x-default" href="https://fivvy.it.com/tools/money-leak">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#f7f6f2">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Fivvy">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Free Small Expenses Calculator | Money Leak by Fivvy">
+<meta property="og:description" content="Find out what your small expenses add up to in a year and how much you could save. Free, no sign-up.">
+<meta property="og:url" content="https://fivvy.it.com/tools/money-leak/en/">
+<meta property="og:image" content="https://fivvy.it.com/tools/money-leak/img/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How much money is slipping away without you noticing?">
+<meta name="twitter:description" content="Money Leak by Fivvy: a free calculator for small everyday expenses. No sign-up.">
+<meta name="twitter:image" content="https://fivvy.it.com/tools/money-leak/img/og.png">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="preload" href="/tools/shared/fonts/outfit-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/tools/shared/tools.css">
+<link rel="stylesheet" href="/tools/money-leak/money-leak.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"WebApplication","name":"Money Leak by Fivvy","url":"https://fivvy.it.com/tools/money-leak/en/","applicationCategory":"FinanceApplication","operatingSystem":"Web","inLanguage":"en","description":"Free calculator for small everyday expenses: estimate what they add up to in a year and how much you could save.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"Fivvy","url":"https://fivvy.it.com"}},
+{"@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"What are small everyday expenses?","acceptedAnswer":{"@type":"Answer","text":"They are small, frequent expenses, such as a coffee, a food delivery or a subscription, that look insignificant on their own but can add up to a considerable amount over a year."}},
+{"@type":"Question","name":"How does Money Leak calculate my yearly spending?","acceptedAnswer":{"@type":"Answer","text":"It multiplies each expense by its frequency: daily by 365, weekly by 52, monthly by 12 and yearly by 1. Then it adds up all the categories."}},
+{"@type":"Question","name":"Are the results financial advice?","acceptedAnswer":{"@type":"Answer","text":"No. They are linear projections based on the data you enter, without interest or inflation, meant as an example of potential savings. They are not financial advice or a recommendation."}},
+{"@type":"Question","name":"Do you store the amounts I enter?","acceptedAnswer":{"@type":"Answer","text":"No. Calculations run in your browser. The amounts and categories are not sent to any server or saved on your device."}},
+{"@type":"Question","name":"Do I need to sign up or pay?","acceptedAnswer":{"@type":"Answer","text":"No. The tool is free and requires no sign-up or card."}}
+]}]}
+</script>
+</head>
+<body>
+<a class="skip" href="#calculadora">Skip to the calculator</a>
+<header class="site-header"><div class="wrap">
+  <a class="logo" href="/tools/money-leak/en/" aria-label="Fivvy · Money Leak">fivvy<span aria-hidden="true">.</span></a>
+  <span><a class="app-link" href="/tools/money-leak" hreflang="es" style="margin-right:.9rem">Español</a><a class="app-link" href="/" data-cta="header">Go to the app →</a></span>
+</div></header>
+
+<main>
+<section class="hero"><div class="wrap">
+  <p class="eyebrow">Money Leak by Fivvy</p>
+  <h1>How much money is slipping away without you noticing?</h1>
+  <p class="sub">Find out what your small expenses add up to in a year and how much you could save by changing a few habits.</p>
+  <ul class="trust" aria-label="Benefits">
+    <li>100% free</li><li>No sign-up</li><li>No cards</li><li>Your data stays private</li>
+  </ul>
+  <a class="btn green" href="#calculadora" id="start">Find my expenses</a>
+</div></section>
+
+<section id="calculadora" aria-labelledby="h-calc"><div class="wrap">
+  <h2 id="h-calc">Small expenses calculator</h2>
+  <p class="muted">Enter how much you spend in each category and how often. Leave blank whatever does not apply.</p>
+  <div class="toolbar">
+    <div class="cur"><label for="currency">Currency</label><select id="currency"></select></div>
+    <p class="disc" style="margin:0;max-width:24em">The currency only changes the symbol. Amounts are not converted between currencies.</p>
+  </div>
+  <noscript><p class="card">This calculator needs JavaScript. In the meantime, multiply each expense: daily ×365, weekly ×52, monthly ×12.</p></noscript>
+  <div class="rows" id="rows" role="list"></div>
+  <div class="actions">
+    <button type="button" class="btn ghost small" id="add">+ Add category</button>
+    <button type="button" class="btn ghost small" id="reset">Reset</button>
+  </div>
+  <div class="actions"><button type="button" class="btn green primary" id="calc">See my results</button></div>
+  <p class="note" id="calcMsg" role="status" aria-live="polite"></p>
+  <p class="note">Your data is calculated in this browser and is neither sent nor saved.</p>
+</div></section>
+
+<section id="results" hidden aria-labelledby="h-res"><div class="wrap">
+  <h2 id="h-res">Your results</h2>
+  <p class="headline" id="headline" aria-live="polite"></p>
+  <div class="kpis">
+    <div class="card kpi big"><small>Yearly total</small><b id="kAnnual">—</b></div>
+    <div class="card kpi"><small>Monthly average</small><b id="kMonthly">—</b></div>
+    <div class="card kpi"><small>Daily average</small><b id="kDaily">—</b></div>
+    <div class="card kpi" style="grid-column:1/-1"><small>Biggest category</small><b id="kTop">—</b></div>
+  </div>
+
+  <h3>Where does your money go?</h3>
+  <div class="card dist"><svg class="donut" id="donut" viewBox="0 0 120 120" role="img" aria-label="Expense breakdown by category"></svg><ul class="legend" id="legend"></ul></div>
+
+  <h3 style="margin-top:28px">What if you cut back?</h3>
+  <div class="card">
+    <div class="scen" id="scen" role="group" aria-label="Reduction scenarios">
+      <button type="button" data-p="10" aria-pressed="false">10%</button>
+      <button type="button" data-p="20" aria-pressed="false">20%</button>
+      <button type="button" data-p="30" aria-pressed="true">30%</button>
+      <button type="button" data-p="50" aria-pressed="false">50%</button>
+    </div>
+    <label for="slider">Custom reduction: <b id="pctOut">30%</b></label>
+    <input type="range" id="slider" min="0" max="100" step="1" value="30">
+    <div class="bars">
+      <div class="bar cur"><div class="t"><span>Current spending (yearly)</span><span id="bCur"></span></div><div class="track"><div class="fill" id="fCur" style="width:100%"></div></div></div>
+      <div class="bar red"><div class="t"><span>Reduced spending (yearly)</span><span id="bRed"></span></div><div class="track"><div class="fill" id="fRed"></div></div></div>
+    </div>
+    <div class="kpis" style="margin:0 0 14px">
+      <div class="card kpi"><small>Potential monthly savings</small><b id="sMonthly">—</b></div>
+      <div class="card kpi"><small>Potential yearly savings</small><b id="sAnnual">—</b></div>
+    </div>
+    <div class="proj">
+      <div class="card kpi"><small>In 3 years</small><b id="s3">—</b></div>
+      <div class="card kpi"><small>In 5 years</small><b id="s5">—</b></div>
+      <div class="card kpi"><small>You would keep spending per year</small><b id="sRem">—</b></div>
+    </div>
+    <p class="disc" style="margin-top:12px">Linear projection with your own data: it does not include interest, inflation or returns. It is an example of potential savings, not personalized financial advice.</p>
+  </div>
+
+  <h3 style="margin-top:28px">What could you do with that money?</h3>
+  <div class="card">
+    <label for="goalName">Your goal (optional)</label>
+    <input type="text" id="goalName" maxlength="40" autocomplete="off" placeholder="E.g. a trip, an emergency fund">
+    <div class="chips" aria-label="Goal ideas (illustrative examples)">
+      <button type="button" data-g="A trip">A trip</button><button type="button" data-g="An emergency fund">Emergency fund</button>
+      <button type="button" data-g="A course">A course</button><button type="button" data-g="A laptop">A laptop</button>
+    </div>
+    <label for="goalAmt">How much does your goal cost?</label>
+    <input type="text" id="goalAmt" inputmode="decimal" autocomplete="off" placeholder="Enter the amount you choose">
+    <p class="err" id="goalErr" role="alert" style="margin-top:6px"></p>
+    <div class="goal-out" id="goalOut" role="status" aria-live="polite">Enter the cost of your goal to see how long it could take to reach it.</div>
+    <p class="disc" style="margin-top:8px">The ideas are illustrative examples; they do not include prices. You set the amount.</p>
+  </div>
+
+  <h3 style="margin-top:28px">Share your result</h3>
+  <div class="card">
+    <canvas id="preview" class="preview" aria-label="Preview of the share image" role="img"></canvas>
+    <fieldset><legend>What to show in the image?</legend><div class="opts">
+      <label><input type="radio" name="smode" value="none" checked> No personal figures</label>
+      <label><input type="radio" name="smode" value="savings"> My yearly savings</label>
+      <label><input type="radio" name="smode" value="annual"> My yearly spending</label></div></fieldset>
+    <fieldset><legend>Format</legend><div class="opts">
+      <label><input type="radio" name="sfmt" value="square" checked> Square 1080×1080</label>
+      <label><input type="radio" name="sfmt" value="story"> Story 1080×1920</label></div></fieldset>
+    <p class="disc" id="shareHint">By default none of your figures are included. The image is generated on your device.</p>
+    <div class="share-btns">
+      <button type="button" class="btn small" id="shX">Share on X</button>
+      <button type="button" class="btn small" id="shWA">WhatsApp</button>
+      <button type="button" class="btn small" id="shNative" hidden>Share…</button>
+      <button type="button" class="btn small ghost" id="shCopy">Copy link</button>
+      <button type="button" class="btn small green" id="shPng">Download PNG</button>
+    </div>
+    <p class="toast" id="toast" role="status" aria-live="polite"></p>
+  </div>
+
+  <div class="convert" style="margin-top:36px" id="convert">
+    <h2>Finding your expenses is the first step. Managing them is the next.</h2>
+    <p>With Fivvy you can record your transactions, organize your budgets, set savings goals and track the progress of your debts, all in one place.</p>
+    <div class="shots" id="shots" hidden tabindex="0" role="region" aria-label="Screenshots of the Fivvy app"></div>
+    <ul>
+      <li>Income and expense tracking</li><li>Transaction history</li><li>Custom budgets</li>
+      <li>Savings goals</li><li>Debt tracking with the outstanding balance updated with every payment</li>
+    </ul>
+    <div class="cta-row">
+      <a class="btn green" href="/" id="ctaPrimary" data-cta="primary">Start organizing your finances</a>
+      <a class="btn ghost" href="/pricing.html" id="ctaSecondary" data-cta="learn">Learn about Fivvy</a>
+    </div>
+  </div>
+</div></section>
+
+<section class="edu" aria-labelledby="h-edu"><div class="wrap">
+  <h2 id="h-edu">What are small everyday expenses and why do they matter?</h2>
+  <p>Small everyday expenses are little, frequent purchases —a coffee, a food delivery, a subscription you barely use— that look insignificant on their own. The problem appears when you add them up: repeated every day or every week, they can make up an important part of your yearly budget.</p>
+  <h3>How it is calculated</h3>
+  <p>This calculator converts each expense to its yearly equivalent: daily × 365, weekly × 52, monthly × 12 and yearly × 1. With the total you get the monthly and daily averages, and you can simulate how much you would save by cutting those expenses by a percentage you choose.</p>
+  <h3>How to use the result</h3>
+  <p>Seeing the whole number helps you decide which habits are worth it and which are not. To reduce monthly spending you do not need to cut everything: sometimes trimming one category is enough. After that, the next step is to keep track of your personal expenses to know whether you are really saving.</p>
+</div></section>
+
+<section class="faq" aria-labelledby="h-faq"><div class="wrap">
+  <h2 id="h-faq">Frequently asked questions</h2>
+  <details><summary>What are small everyday expenses?</summary><p>They are small, frequent expenses, such as a coffee, a food delivery or a subscription, that look insignificant on their own but can add up to a considerable amount over a year.</p></details>
+  <details><summary>How does Money Leak calculate my yearly spending?</summary><p>It multiplies each expense by its frequency: daily by 365, weekly by 52, monthly by 12 and yearly by 1. Then it adds up all the categories.</p></details>
+  <details><summary>Are the results financial advice?</summary><p>No. They are linear projections based on the data you enter, without interest or inflation, meant as an example of potential savings. They are not financial advice or a recommendation.</p></details>
+  <details><summary>Do you store the amounts I enter?</summary><p>No. Calculations run in your browser. The amounts and categories are not sent to any server or saved on your device.</p></details>
+  <details><summary>Do I need to sign up or pay?</summary><p>No. The tool is free and requires no sign-up or card.</p></details>
+</div></section>
+</main>
+
+<footer class="site-footer"><div class="wrap">
+  <nav aria-label="Links"><a href="/">Fivvy</a><a href="/en/pricing.html">Pricing</a><a href="/en/privacy.html">Privacy</a><a href="/en/terms.html">Terms</a><a href="/en/support.html">Support</a></nav>
+  <p style="margin:0">© Fivvy · Money Leak is an informational tool and does not provide financial advice or recommendations.</p>
+</div></footer>
+<script type="module" src="/tools/money-leak/app.js"></script>
+</body>
+</html>

@@ -2,6 +2,8 @@
 export const SIZES = { square: [1080, 1080], story: [1080, 1920] };
 export const SHARE_URL = "https://fivvy.it.com/tools/money-leak";
 export const DISPLAY_URL = "fivvy.it.com/tools/money-leak";
+export const SHARE_URL_EN = "https://fivvy.it.com/tools/money-leak/en/";
+export const DISPLAY_URL_EN = "fivvy.it.com/tools/money-leak/en";
 
 export async function ensureFonts() {
   try {
@@ -15,7 +17,8 @@ function fitText(ctx, text, maxW, start, weight, family) {
 }
 
 /** mode: "none" | "savings" | "annual". amount: texto ya formateado (solo se usa si mode != none). */
-export function drawCard(canvas, { format = "square", mode = "none", amount = "" } = {}) {
+export function drawCard(canvas, { format = "square", mode = "none", amount = "", lang = "es" } = {}) {
+  const en = lang === "en";
   const [W, H] = SIZES[format] || SIZES.square;
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext("2d");
@@ -33,33 +36,38 @@ export function drawCard(canvas, { format = "square", mode = "none", amount = ""
   ctx.fillStyle = "#0f0f0f";
   if (mode === "none") {
     ctx.font = "700 74px Outfit, sans-serif";
-    ["¿Cuánto dinero se te", "escapa sin darte cuenta?"].forEach((l, i) => ctx.fillText(l, P, cy - 20 + i * 90));
+    (en ? ["How much money is slipping", "away without you noticing?"] : ["¿Cuánto dinero se te", "escapa sin darte cuenta?"]).forEach((l, i) => ctx.fillText(l, P, cy - 20 + i * 90));
     ctx.fillStyle = "#6b6862"; ctx.font = "400 40px Outfit, sans-serif";
-    ["Calcula cuánto representan tus", "pequeños gastos al año. Gratis."].forEach((l, i) => ctx.fillText(l, P, cy + 190 + i * 56));
+    (en ? ["Find out what your small", "expenses add up to in a year. Free."] : ["Calcula cuánto representan tus", "pequeños gastos al año. Gratis."]).forEach((l, i) => ctx.fillText(l, P, cy + 190 + i * 56));
   } else {
     ctx.fillStyle = "#6b6862"; ctx.font = "400 44px Outfit, sans-serif";
-    ctx.fillText(mode === "savings" ? "Podría ahorrar al año" : "Mis pequeños gastos suman al año", P, cy - 60);
+    ctx.fillText(mode === "savings" ? (en ? "I could save per year" : "Podría ahorrar al año") : (en ? "My small expenses add up to, per year" : "Mis pequeños gastos suman al año"), P, cy - 60);
     ctx.fillStyle = mode === "savings" ? "#1a7a4a" : "#c0392b";
     fitText(ctx, amount, W - P * 2, 170, 500, "'IBM Plex Mono', monospace");
     ctx.fillText(amount, P, cy + 100);
     ctx.fillStyle = "#0f0f0f"; ctx.font = "600 50px Outfit, sans-serif";
-    ctx.fillText("¿Y tú, cuánto te dejas escapar?", P, cy + 240);
+    ctx.fillText(en ? "And you, how much are you letting slip?" : "¿Y tú, cuánto te dejas escapar?", P, cy + 240);
   }
   // pie
   ctx.fillStyle = "#0f0f0f"; ctx.font = "600 40px Outfit, sans-serif";
-  ctx.fillText("Calcula los tuyos gratis", P, H - (story ? 230 : 150));
+  ctx.fillText(en ? "Calculate yours for free" : "Calcula los tuyos gratis", P, H - (story ? 230 : 150));
   ctx.fillStyle = "#1a7a4a"; ctx.font = "500 36px 'IBM Plex Mono', monospace";
-  ctx.fillText(DISPLAY_URL, P, H - (story ? 170 : 92));
+  ctx.fillText(en ? DISPLAY_URL_EN : DISPLAY_URL, P, H - (story ? 170 : 92));
   return canvas;
 }
 
-export function shareText(mode, amount) {
+export function shareText(mode, amount, lang = "es") {
+  if (lang === "en") {
+    if (mode === "annual" && amount) return `My small expenses add up to ${amount} a year. Calculate yours for free with Money Leak by Fivvy.`;
+    if (mode === "savings" && amount) return `I could save ${amount} a year by adjusting my small expenses. Calculate yours for free with Money Leak by Fivvy.`;
+    return "I just found out what my small expenses add up to in a year. Calculate yours for free with Money Leak by Fivvy.";
+  }
   if (mode === "annual" && amount) return `Mis pequeños gastos suman ${amount} al año. Calcula los tuyos gratis con Money Leak by Fivvy.`;
   if (mode === "savings" && amount) return `Podría ahorrar ${amount} al año ajustando mis pequeños gastos. Calcula los tuyos gratis con Money Leak by Fivvy.`;
   return "Acabo de descubrir cuánto representan mis pequeños gastos al año. Calcula los tuyos gratis con Money Leak by Fivvy.";
 }
-export const xUrl = t => "https://twitter.com/intent/tweet?text=" + encodeURIComponent(t) + "&url=" + encodeURIComponent(SHARE_URL);
-export const waUrl = t => "https://wa.me/?text=" + encodeURIComponent(t + " " + SHARE_URL);
+export const xUrl = (t, url = SHARE_URL) => "https://twitter.com/intent/tweet?text=" + encodeURIComponent(t) + "&url=" + encodeURIComponent(url);
+export const waUrl = (t, url = SHARE_URL) => "https://wa.me/?text=" + encodeURIComponent(t + " " + url);
 
 export const toBlob = canvas => new Promise(res => canvas.toBlob(res, "image/png"));
 export function download(blob, name) {

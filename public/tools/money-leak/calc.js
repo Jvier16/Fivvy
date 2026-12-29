@@ -3,6 +3,7 @@
 
 export const FREQ = { daily: 365, weekly: 52, monthly: 12, yearly: 1 };
 export const FREQ_LABEL = { daily: "Diario", weekly: "Semanal", monthly: "Mensual", yearly: "Anual" };
+export const FREQ_LABEL_EN = { daily: "Daily", weekly: "Weekly", monthly: "Monthly", yearly: "Yearly" };
 export const MAX_ROWS = 30;
 
 /** División entera redondeada (mitad hacia arriba) para enteros no negativos. */
@@ -50,8 +51,12 @@ export function monthsToGoal(goalCents, savingsAnnual) {
   return { months: Number((g + s - 1n) / s) };
 }
 
-export function monthsLabel(m) {
+export function monthsLabel(m, lang = "es") {
   const y = Math.floor(m / 12), r = m % 12;
+  if (lang === "en") {
+    const a = y ? `${y} ${y === 1 ? "year" : "years"}` : "", b = r ? `${r} ${r === 1 ? "month" : "months"}` : "";
+    return [a, b].filter(Boolean).join(" and ") || "0 months";
+  }
   const a = y ? `${y} ${y === 1 ? "año" : "años"}` : "";
   const b = r ? `${r} ${r === 1 ? "mes" : "meses"}` : "";
   return [a, b].filter(Boolean).join(" y ") || "0 meses";

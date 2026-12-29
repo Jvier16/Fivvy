@@ -1,10 +1,17 @@
-import { CURRENCIES, parseAmount, ERROR_TEXT, formatMoney, formatPercent } from "/tools/shared/money.js";
+import { CURRENCIES, CURRENCY_NAMES_EN, parseAmount, errorText, formatMoney, formatPercent } from "/tools/shared/money.js";
 import { track, fivvyUrl } from "/tools/shared/track.js";
 import * as S from "/tools/shared/share.js";
-import { calculate, monthsToGoal, monthsLabel, FREQ_LABEL, MAX_ROWS } from "/tools/money-leak/calc.js";
+import { calculate, monthsToGoal, monthsLabel, FREQ_LABEL, FREQ_LABEL_EN, MAX_ROWS } from "/tools/money-leak/calc.js";
 
 const $ = id => document.getElementById(id);
-const DEFAULTS = ["Cafés y snacks", "Comida a domicilio", "Restaurantes", "Suscripciones digitales", "Compras impulsivas", "Transporte no planificado", "Entretenimiento", "Otros gastos"];
+// Idioma de la página (<html lang>): "es" por defecto, "en" en /tools/money-leak/en/
+const EN = document.documentElement.lang === "en", LG = EN ? "en" : "es";
+const T = (es, en) => (EN ? en : es);
+const FL = EN ? FREQ_LABEL_EN : FREQ_LABEL;
+const SHARE = EN ? S.SHARE_URL_EN : S.SHARE_URL;
+const DEFAULTS = EN
+  ? ["Coffee and snacks", "Food delivery", "Restaurants", "Digital subscriptions", "Impulse purchases", "Unplanned transport", "Entertainment", "Other expenses"]
+  : ["Cafés y snacks", "Comida a domicilio", "Restaurantes", "Suscripciones digitales", "Compras impulsivas", "Transporte no planificado", "Entretenimiento", "Otros gastos"];
 const COLORS = ["#1a7a4a", "#b8860b", "#c0392b", "#0f0f0f", "#5b8f74", "#d9a441", "#d9776b", "#6b6862", "#8fb7a2", "#e8c98a"];
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -14,22 +21,22 @@ const mk = (name, freq = "monthly") => ({ id: ++uid, name, amount: "", freq });
 const st = { currency: "USD", rows: DEFAULTS.map(n => mk(n)), pct: 30, calculated: false, started: false, smode: "none", sfmt: "square", goalAmt: "", goalName: "" };
 
 const cur = $("currency");
-Object.entries(CURRENCIES).forEach(([k, v]) => cur.add(new Option(v.name, k)));
+Object.entries(CURRENCIES).forEach(([k, v]) => cur.add(new Option(EN ? CURRENCY_NAMES_EN[k] : v.name, k)));
 cur.value = "USD";
 
 function renderRows() {
   const box = $("rows"); box.textContent = "";
   st.rows.forEach(r => {
     const el = document.createElement("div"); el.className = "row"; el.setAttribute("role", "listitem"); el.dataset.id = r.id;
-    el.innerHTML = `<div class="name"><input type="text" maxlength="40" aria-label="Nombre de la categoría"><button type="button" class="del" aria-label="Eliminar categoría">×</button></div>
-      <div class="amt"><span aria-hidden="true"></span><input type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Monto"></div>
-      <select aria-label="Frecuencia">${Object.entries(FREQ_LABEL).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
+    el.innerHTML = `<div class="name"><input type="text" maxlength="40" aria-label="${T("Nombre de la categoría","Category name")}"><button type="button" class="del" aria-label="${T("Eliminar categoría","Delete category")}">×</button></div>
+      <div class="amt"><span aria-hidden="true"></span><input type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="${T("Monto","Amount")}"></div>
+      <select aria-label="${T("Frecuencia","Frequency")}">${Object.entries(FL).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
       <p class="err" role="alert"></p>`;
     const [nameI, amtI] = el.querySelectorAll("input"), sel = el.querySelector("select");
     nameI.value = r.name; amtI.value = r.amount; sel.value = r.freq;
-    nameI.setAttribute("aria-label", "Nombre de la categoría " + (st.rows.indexOf(r) + 1));
-    amtI.setAttribute("aria-label", "Monto de " + (r.name || "categoría"));
-    nameI.addEventListener("input", () => { r.name = nameI.value; amtI.setAttribute("aria-label", "Monto de " + (r.name || "categoría")); changed(); });
+    nameI.setAttribute("aria-label", T("Nombre de la categoría ", "Category name ") + (st.rows.indexOf(r) + 1));
+    amtI.setAttribute("aria-label", T("Monto de ", "Amount for ") + (r.name || T("categoría", "category")));
+    nameI.addEventListener("input", () => { r.name = nameI.value; amtI.setAttribute("aria-label", T("Monto de ", "Amount for ") + (r.name || T("categoría", "category"))); changed(); });
     amtI.addEventListener("input", () => { r.amount = amtI.value; if (!st.started && amtI.value) { st.started = true; track("money_leak_calculator_started"); } changed(); });
     sel.addEventListener("change", () => { r.freq = sel.value; changed(); });
     el.querySelector(".del").addEventListener("click", () => { st.rows = st.rows.filter(x => x !== r); renderRows(); changed(); const n = $("rows").querySelector("input"); if (n) n.focus(); });
@@ -41,7 +48,8 @@ function symbols() {
   const sym = CURRENCIES[st.currency].sym;
   document.querySelectorAll(".row .amt").forEach(a => { a.firstChild.textContent = sym; a.style.setProperty("--symw", sym.length + "ch"); });
 }
-const fmt = c => formatMoney(c, st.currency);
+const fmt = c => formatMoney(c, st.currency, LG);
+const pc = n => formatPercent(n, LG);
 
 /** Valida filas y muestra errores. Devuelve items válidos. */
 function collect() {
@@ -49,10 +57,10 @@ function collect() {
   st.rows.forEach(r => {
     const el = document.querySelector(`.row[data-id="${r.id}"]`);
     const inp = el.querySelectorAll("input")[1], err = el.querySelector(".err");
-    const p = parseAmount(r.amount);
-    if (p.error) { inp.setAttribute("aria-invalid", "true"); err.textContent = ERROR_TEXT[p.error]; return; }
+    const p = parseAmount(r.amount, LG);
+    if (p.error) { inp.setAttribute("aria-invalid", "true"); err.textContent = errorText(p.error, LG); return; }
     inp.removeAttribute("aria-invalid"); err.textContent = "";
-    if (p.cents > 0) items.push({ name: (r.name || "").trim() || "Sin nombre", cents: p.cents, freq: r.freq });
+    if (p.cents > 0) items.push({ name: (r.name || "").trim() || T("Sin nombre", "Unnamed"), cents: p.cents, freq: r.freq });
   });
   return items;
 }
@@ -72,12 +80,14 @@ function update() {
   const items = collect();
   const r = last = calculate(items, st.pct);
   $("calcMsg").textContent = "";
-  if (!r.annual) { $("results").hidden = true; $("calcMsg").textContent = "Agrega al menos un gasto con un monto mayor que cero para ver tus resultados."; return; }
+  if (!r.annual) { $("results").hidden = true; $("calcMsg").textContent = T("Agrega al menos un gasto con un monto mayor que cero para ver tus resultados.", "Add at least one expense with an amount greater than zero to see your results."); return; }
   $("results").hidden = false;
-  $("headline").innerHTML = `Tus pequeños gastos representan <em>${fmt(r.annual)}</em> al año.<br>` +
+  $("headline").innerHTML = EN
+    ? `Your small expenses add up to <em>${fmt(r.annual)}</em> a year.<br>` + (r.pct > 0 ? `By cutting them by ${r.pct}%, you could have <em>${fmt(r.savingsAnnual)}</em> extra each year.` : "Move the reduction slider to simulate savings.")
+    : `Tus pequeños gastos representan <em>${fmt(r.annual)}</em> al año.<br>` +
     (r.pct > 0 ? `Reduciéndolos un ${r.pct}%, podrías disponer de <em>${fmt(r.savingsAnnual)}</em> adicionales cada año.` : "Mueve el control de reducción para simular un ahorro.");
   countTo($("kAnnual"), "a", r.annual); countTo($("kMonthly"), "m", r.monthly); countTo($("kDaily"), "d", r.daily);
-  $("kTop").textContent = r.top ? `${r.top.name} · ${fmt(r.top.annual)} al año (${formatPercent(r.top.share * 100)})` : "—";
+  $("kTop").textContent = r.top ? `${r.top.name} · ${fmt(r.top.annual)} ${T("al año", "a year")} (${pc(r.top.share * 100)})` : "—";
   donut(r);
   $("pctOut").textContent = r.pct + "%"; $("slider").value = r.pct;
   document.querySelectorAll("#scen button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.p === r.pct)));
@@ -102,49 +112,51 @@ function donut(r) {
     c.setAttribute("transform", "rotate(-90 60 60)"); svg.appendChild(c); off += len;
     const li = document.createElement("li");
     li.innerHTML = `<i style="background:${col}"></i><span></span><span class="v"></span>`;
-    li.children[1].textContent = x.name; li.children[2].textContent = `${formatPercent(x.share * 100)} · ${fmt(x.annual)}`;
+    li.children[1].textContent = x.name; li.children[2].textContent = `${pc(x.share * 100)} · ${fmt(x.annual)}`;
     leg.appendChild(li);
   });
 }
 
 function goal() {
   const out = $("goalOut"), err = $("goalErr");
-  const p = parseAmount(st.goalAmt); err.textContent = p.error ? ERROR_TEXT[p.error] : "";
+  const p = parseAmount(st.goalAmt, LG); err.textContent = p.error ? errorText(p.error, LG) : "";
   $("goalAmt").toggleAttribute("aria-invalid", !!p.error);
-  if (p.error) { out.textContent = "Revisa el monto de tu meta."; return; }
-  if (p.empty || !p.cents) { out.textContent = "Escribe el costo de tu meta para ver en cuánto tiempo podrías alcanzarla."; return; }
-  const name = st.goalName.trim() || "tu meta";
+  if (p.error) { out.textContent = T("Revisa el monto de tu meta.", "Check your goal amount."); return; }
+  if (p.empty || !p.cents) { out.textContent = T("Escribe el costo de tu meta para ver en cuánto tiempo podrías alcanzarla.", "Enter the cost of your goal to see how long it could take to reach it."); return; }
+  const name = st.goalName.trim() || T("tu meta", "your goal");
   const m = monthsToGoal(p.cents, last.savingsAnnual);
-  if (!m) { out.textContent = "Con una reducción de 0% no se genera ahorro. Aumenta el porcentaje para estimar cuánto tardarías."; return; }
-  out.textContent = `Ahorrando ${fmt(last.savingsMonthly)} al mes, alcanzarías ${name} (${fmt(p.cents)}) en aproximadamente ${monthsLabel(m.months)} (${m.months} ${m.months === 1 ? "mes" : "meses"}).`;
+  if (!m) { out.textContent = T("Con una reducción de 0% no se genera ahorro. Aumenta el porcentaje para estimar cuánto tardarías.", "With a 0% reduction there are no savings. Increase the percentage to estimate how long it would take."); return; }
+  out.textContent = EN
+    ? `Saving ${fmt(last.savingsMonthly)} a month, you would reach ${name} (${fmt(p.cents)}) in about ${monthsLabel(m.months, "en")} (${m.months} ${m.months === 1 ? "month" : "months"}).`
+    : `Ahorrando ${fmt(last.savingsMonthly)} al mes, alcanzarías ${name} (${fmt(p.cents)}) en aproximadamente ${monthsLabel(m.months)} (${m.months} ${m.months === 1 ? "mes" : "meses"}).`;
 }
 
 // ── compartir ──
 const canvas = $("preview");
 function shareAmount() { if (!last) return ""; return st.smode === "savings" ? fmt(last.savingsAnnual) : st.smode === "annual" ? fmt(last.annual) : ""; }
-function preview() { if (!last) return; S.drawCard(canvas, { format: st.sfmt, mode: st.smode, amount: shareAmount() }); canvas.style.aspectRatio = st.sfmt === "story" ? "9/16" : "1/1"; }
+function preview() { if (!last) return; S.drawCard(canvas, { format: st.sfmt, mode: st.smode, amount: shareAmount(), lang: LG }); canvas.style.aspectRatio = st.sfmt === "story" ? "9/16" : "1/1"; }
 function say(t) { $("toast").textContent = t; }
-const text = () => S.shareText(st.smode, shareAmount());
+const text = () => S.shareText(st.smode, shareAmount(), LG);
 
 document.querySelectorAll("input[name=smode]").forEach(i => i.addEventListener("change", () => {
-  st.smode = i.value; $("shareHint").textContent = st.smode === "none" ? "Por defecto no se incluye ninguna cifra tuya. La imagen se genera en tu dispositivo." : "Esta imagen y el texto incluirán tu cifra. Revisa la vista previa antes de compartir.";
+  st.smode = i.value; $("shareHint").textContent = st.smode === "none" ? T("Por defecto no se incluye ninguna cifra tuya. La imagen se genera en tu dispositivo.", "By default none of your figures are included. The image is generated on your device.") : T("Esta imagen y el texto incluirán tu cifra. Revisa la vista previa antes de compartir.", "This image and text will include your figure. Check the preview before sharing.");
   preview();
 }));
 document.querySelectorAll("input[name=sfmt]").forEach(i => i.addEventListener("change", () => { st.sfmt = i.value; preview(); }));
-$("shX").onclick = () => { track("money_leak_share_clicked", { channel: "x" }); window.open(S.xUrl(text()), "_blank", "noopener"); };
-$("shWA").onclick = () => { track("money_leak_share_clicked", { channel: "whatsapp" }); window.open(S.waUrl(text()), "_blank", "noopener"); };
-$("shCopy").onclick = async () => { track("money_leak_share_clicked", { channel: "copy" }); say(await S.copyText(S.SHARE_URL) ? "Enlace copiado." : "No se pudo copiar. Copia: " + S.SHARE_URL); };
+$("shX").onclick = () => { track("money_leak_share_clicked", { channel: "x" }); window.open(S.xUrl(text(), SHARE), "_blank", "noopener"); };
+$("shWA").onclick = () => { track("money_leak_share_clicked", { channel: "whatsapp" }); window.open(S.waUrl(text(), SHARE), "_blank", "noopener"); };
+$("shCopy").onclick = async () => { track("money_leak_share_clicked", { channel: "copy" }); say(await S.copyText(SHARE) ? T("Enlace copiado.", "Link copied.") : T("No se pudo copiar. Copia: ", "Couldn't copy. Copy: ") + SHARE); };
 $("shPng").onclick = async () => {
   await S.ensureFonts(); preview();
   S.download(await S.toBlob(canvas), `money-leak-${st.sfmt}.png`);
-  track("money_leak_image_downloaded", { format: st.sfmt }); say("Imagen descargada.");
+  track("money_leak_image_downloaded", { format: st.sfmt }); say(T("Imagen descargada.", "Image downloaded."));
 };
 if (navigator.share) {
   $("shNative").hidden = false;
   $("shNative").onclick = async () => {
     track("money_leak_share_clicked", { channel: "native" });
     await S.ensureFonts(); preview();
-    const data = { text: text(), url: S.SHARE_URL };
+    const data = { text: text(), url: SHARE };
     try {
       const file = new File([await S.toBlob(canvas)], `money-leak-${st.sfmt}.png`, { type: "image/png" });
       if (navigator.canShare && navigator.canShare({ files: [file] })) data.files = [file];
@@ -156,12 +168,12 @@ if (navigator.share) {
 // ── eventos de UI ──
 $("currency").addEventListener("change", e => { st.currency = e.target.value; symbols(); shown = {}; changed(); });
 $("add").onclick = () => {
-  if (st.rows.length >= MAX_ROWS) { $("calcMsg").textContent = `Puedes tener hasta ${MAX_ROWS} categorías.`; return; }
+  if (st.rows.length >= MAX_ROWS) { $("calcMsg").textContent = T(`Puedes tener hasta ${MAX_ROWS} categorías.`, `You can have up to ${MAX_ROWS} categories.`); return; }
   st.rows.push(mk("")); renderRows(); const ins = document.querySelectorAll(".row .name input"); ins[ins.length - 1].focus();
 };
 $("reset").onclick = () => {
   st.rows = DEFAULTS.map(n => mk(n)); st.pct = 30; st.calculated = false; st.started = false; st.goalAmt = ""; st.goalName = ""; shown = {}; last = null;
-  $("goalAmt").value = ""; $("goalName").value = ""; $("results").hidden = true; $("calcMsg").textContent = "Calculadora reiniciada.";
+  $("goalAmt").value = ""; $("goalName").value = ""; $("results").hidden = true; $("calcMsg").textContent = T("Calculadora reiniciada.", "Calculator reset.");
   renderRows();
 };
 $("calc").onclick = () => {
@@ -177,14 +189,14 @@ document.querySelectorAll(".chips button").forEach(b => b.addEventListener("clic
 
 // CTAs hacia Fivvy (solo UTM, nunca valores financieros)
 $("ctaPrimary").href = fivvyUrl("/", "cta_primary");
-$("ctaSecondary").href = fivvyUrl("/pricing.html", "cta_learn");
+$("ctaSecondary").href = fivvyUrl(EN ? "/en/pricing.html" : "/pricing.html", "cta_learn");
 document.querySelectorAll("[data-cta]").forEach(a => a.addEventListener("click", () => track("money_leak_fivvy_cta_clicked", { target: a.dataset.cta })));
 $("start").addEventListener("click", () => { setTimeout(() => { const f = document.querySelector(".row input[inputmode]"); if (f) f.focus({ preventScroll: true }); }, 400); });
 
 // capturas reales de la app (si existen)
 const shots = ["dashboard", "movements", "budgets"];
 const box = $("shots");
-shots.forEach(n => { const im = new Image(); im.alt = "Pantalla real de Fivvy: " + ({ dashboard: "resumen", movements: "movimientos", budgets: "presupuestos" })[n]; im.decoding = "async";
+shots.forEach(n => { const im = new Image(); im.alt = T("Pantalla real de Fivvy: ", "Real Fivvy screen: ") + (EN ? { dashboard: "summary", movements: "transactions", budgets: "budgets" } : { dashboard: "resumen", movements: "movimientos", budgets: "presupuestos" })[n]; im.decoding = "async";
   im.onload = () => { box.appendChild(im); box.hidden = false; }; im.src = `/tools/money-leak/img/app-${n}.webp`; });
 
 renderRows();
